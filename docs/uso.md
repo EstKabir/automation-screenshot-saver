@@ -4,7 +4,7 @@
 
 - Linux com sessão X11, suporte à plataforma Qt `xcb` e compositor de janelas para exibir a sobreposição transparente.
 - Escala de tela 100% em todos os monitores: a aplicação recusa telas em que o Qt informa uma proporção de pixels diferente de 1.
-- Python 3.12 ou superior e [uv](https://docs.astral.sh/uv/).
+- Para executar pelo código-fonte ou gerar o build: Python 3.12 ou superior e [uv](https://docs.astral.sh/uv/).
 - Bibliotecas de sistema exigidas pelo plugin Qt XCB. Sua instalação varia conforme a distribuição Linux.
 
 Wayland, inclusive aplicativos executados sob XWayland, não é suportado nesta versão. Em uma sessão Wayland, entre em uma sessão X11 para usar o aplicativo.
@@ -19,6 +19,25 @@ Na raiz do projeto:
 uv sync
 uv run python main.py
 ```
+
+## Build e instalação local
+
+Em uma máquina Linux compatível com a máquina de destino, gere o executável:
+
+```bash
+uv sync
+uv run pyinstaller --clean --noconfirm screenshot-saver.spec
+```
+
+O arquivo único é `dist/screenshot-saver`. Ele pode ser copiado e executado fora do projeto, sem Python ou uv na máquina de destino. O build é específico para Linux e sua arquitetura; bibliotecas de sistema necessárias ao Qt/XCB, sessão X11, compositor e escala de 100% continuam sendo requisitos. A compatibilidade com outras distribuições ou versões de bibliotecas do sistema não é garantida.
+
+Para instalar o executável, o ícone e uma entrada no menu de aplicativos para o usuário atual, sem sudo, execute na raiz do projeto após gerar o build:
+
+```bash
+bash scripts/install-local.sh
+```
+
+O instalador usa `XDG_DATA_HOME` ou, se não definido, `~/.local/share`. Os arquivos ficam em `screenshot-saver/` e o lançador em `applications/screenshot-saver.desktop` dentro desse diretório. A instalação pode ser repetida após gerar um novo build. Depois dela, o aplicativo pode ser aberto pelo menu ou pelo executável instalado, sem acesso ao projeto. A atualização do menu depende do ambiente desktop.
 
 ## Como usar
 

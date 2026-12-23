@@ -135,8 +135,8 @@ class MainWindow(QMainWindow):
         title.setObjectName("pageTitle")
         layout.addWidget(title)
         label = QLabel(
-            "Arraste o retângulo azul para movê-lo. Arraste o canto inferior "
-            "direito para redimensionar."
+            "Arraste as bordas do retângulo azul para movê-lo ou o canto inferior "
+            "direito para redimensionar. O interior permite interagir com a janela atrás."
         )
         label.setWordWrap(True)
         layout.addWidget(label)

@@ -1,5 +1,5 @@
 from PySide6.QtCore import QPoint, QRect, Qt, Signal
-from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPen
+from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPen, QRegion, QResizeEvent
 from PySide6.QtWidgets import QWidget
 
 
@@ -8,6 +8,7 @@ class SelectionOverlay(QWidget):
 
     MIN_SIZE = 40
     HANDLE_SIZE = 12
+    BORDER_SIZE = 12
 
     def __init__(self, geometry: QRect) -> None:
         super().__init__(
@@ -22,6 +23,20 @@ class SelectionOverlay(QWidget):
         self._start_position: QPoint | None = None
         self._start_geometry = QRect()
         self._resize = False
+        self._update_mask()
+
+    def _update_mask(self) -> None:
+        region = QRegion(self.rect())
+        inner = self.rect().adjusted(
+            self.BORDER_SIZE, self.BORDER_SIZE, -self.BORDER_SIZE, -self.BORDER_SIZE
+        )
+        if inner.isValid():
+            region = region.subtracted(QRegion(inner))
+        self.setMask(region)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._update_mask()
 
     def paintEvent(self, event) -> None:
         painter = QPainter(self)

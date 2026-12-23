@@ -42,7 +42,7 @@ O instalador usa `XDG_DATA_HOME` ou, se não definido, `~/.local/share`. Os arqu
 ## Como usar
 
 1. Selecione uma pasta existente e clique em **Continuar**. A última pasta escolhida aparece preenchida na próxima abertura.
-2. Na tela de captura, arraste o retângulo azul para posicioná-lo e arraste seu canto inferior direito para ajustar o tamanho. A última posição e o tamanho ficam salvos para a próxima execução; se a área não couber em nenhuma tela, ela volta ao centro da tela atual no tamanho padrão.
+2. Na tela de captura, arraste as bordas do retângulo azul para posicioná-lo e arraste seu canto inferior direito para ajustar o tamanho. Cliques e arrastos no interior passam para a janela atrás do retângulo. A última posição e o tamanho ficam salvos para a próxima execução; se a área não couber em nenhuma tela, ela volta ao centro da tela atual no tamanho padrão.
 3. Opcionalmente, informe um sufixo para o nome do arquivo e clique em **Tirar foto**. O aplicativo oculta suas janelas enquanto captura a área e informa o caminho salvo na barra inferior.
 4. Repita as capturas ou clique em **Alterar pasta** para escolher outro destino.
 

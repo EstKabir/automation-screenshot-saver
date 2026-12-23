@@ -5,6 +5,7 @@ from PySide6.QtCore import QRect, QTimer
 from PySide6.QtWidgets import QMessageBox
 
 from src.screenshot_saver.controllers import capture_controller
+from src.screenshot_saver.domain.area import Area
 from src.screenshot_saver.ui.views.main_window import MainWindow
 
 PROJECT_ROOT = Path(__file__).resolve().parents[4]
@@ -179,6 +180,62 @@ def test_capture_hides_windows_and_restores_them(application, tmp_path, monkeypa
     controller._configure()
     assert not controller.overlay.isVisible()
     assert window.pages.currentIndex() == 0
+    window.close()
+
+
+def test_hidden_overlay_keeps_geometry_for_capture_and_settings_return(
+    application, tmp_path, monkeypatch
+):
+    settings = FakeSettings()
+    window, controller = create_window(settings)
+    window.show()
+    window.directory_input.setText(str(tmp_path))
+    monkeypatch.setattr(
+        window, "screen", lambda: FakeScreen(QRect(0, 0, 800, 600))
+    )
+    monkeypatch.setattr(
+        capture_controller, "_geometry_fits_any_screen", lambda geometry: False
+    )
+    controller._start_capture()
+    target_geometry = QRect(120, 140, 260, 180)
+    controller.overlay.setGeometry(target_geometry)
+    callbacks = []
+    captured_areas = []
+    monkeypatch.setattr(
+        QTimer, "singleShot", lambda delay, callback: callbacks.append(callback)
+    )
+
+    def capture(area, directory, suffix):
+        assert not controller.overlay.isVisible()
+        captured_areas.append(area)
+        return directory / "000001.png"
+
+    monkeypatch.setattr(capture_controller, "capture_to_directory", capture)
+    window.area_visibility_button.click()
+
+    assert not controller.area_visible
+    assert not controller.overlay.isVisible()
+    controller._take_screenshot()
+    callbacks[0]()
+
+    assert captured_areas == [
+        Area(
+            target_geometry.x(),
+            target_geometry.y(),
+            target_geometry.width(),
+            target_geometry.height(),
+        )
+    ]
+    assert not controller.overlay.isVisible()
+
+    controller._configure()
+    controller._start_capture()
+    assert not controller.overlay.isVisible()
+    assert controller.overlay.geometry() == target_geometry
+
+    window.area_visibility_button.click()
+    assert controller.area_visible
+    assert controller.overlay.isVisible()
     window.close()
 
 

@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
+from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
@@ -112,10 +112,44 @@ def _create_settings_icon(color: QColor) -> QIcon:
     return QIcon(pixmap)
 
 
+def _create_eye_icon(visible: bool, color: QColor) -> QIcon:
+    pixmap = QPixmap(24, 24)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(
+        QPen(
+            color,
+            2,
+            Qt.PenStyle.SolidLine,
+            Qt.PenCapStyle.RoundCap,
+            Qt.PenJoinStyle.RoundJoin,
+        )
+    )
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    eye = QPainterPath()
+    if visible:
+        eye.moveTo(2, 12)
+        eye.cubicTo(7, 4, 17, 4, 22, 12)
+        eye.cubicTo(17, 20, 7, 20, 2, 12)
+        painter.drawPath(eye)
+        painter.drawEllipse(9, 9, 6, 6)
+    else:
+        eye.moveTo(3, 12)
+        eye.cubicTo(7, 18, 17, 18, 21, 12)
+        painter.drawPath(eye)
+        painter.drawLine(7, 15, 5, 18)
+        painter.drawLine(12, 16, 12, 19)
+        painter.drawLine(17, 15, 19, 18)
+    painter.end()
+    return QIcon(pixmap)
+
+
 class MainWindow(QMainWindow):
     browse_requested = Signal()
     start_capture_requested = Signal()
     capture_requested = Signal()
+    area_visibility_requested = Signal()
     configure_requested = Signal()
     close_requested = Signal()
 
@@ -202,8 +236,28 @@ class MainWindow(QMainWindow):
         self.capture_button.setIcon(_create_camera_icon(QColor("#FFFFFF")))
         self.capture_button.setIconSize(QSize(20, 20))
         self.capture_button.clicked.connect(self.capture_requested.emit)
-        layout.addWidget(self.capture_button)
+        capture_row = QHBoxLayout()
+        capture_row.setSpacing(8)
+        capture_row.addWidget(self.capture_button, 1)
+        self.area_visibility_button = QToolButton()
+        self.area_visibility_button.setObjectName("areaVisibilityButton")
+        self.area_visibility_button.setIconSize(QSize(24, 24))
+        self.area_visibility_button.setAutoRaise(True)
+        self.area_visibility_button.clicked.connect(
+            lambda: self.area_visibility_requested.emit()
+        )
+        self.set_area_visible(True)
+        capture_row.addWidget(self.area_visibility_button)
+        layout.addLayout(capture_row)
         self.pages.addWidget(page)
+
+    def set_area_visible(self, visible: bool) -> None:
+        self.area_visibility_button.setIcon(
+            _create_eye_icon(visible, QColor("#1769AA"))
+        )
+        action = "Ocultar" if visible else "Mostrar"
+        self.area_visibility_button.setToolTip(f"{action} área de captura")
+        self.area_visibility_button.setAccessibleName(f"{action} área de captura")
 
     def choose_directory(self) -> str:
         return QFileDialog.getExistingDirectory(

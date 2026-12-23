@@ -25,9 +25,11 @@ class CaptureController:
         self.settings = settings
         self.directory: Path | None = None
         self.overlay: SelectionOverlay | None = None
+        self.area_visible = True
         view.browse_requested.connect(self._browse)
         view.start_capture_requested.connect(self._start_capture)
         view.capture_requested.connect(self._take_screenshot)
+        view.area_visibility_requested.connect(self._toggle_area_visibility)
         view.configure_requested.connect(self._configure)
         view.close_requested.connect(self._close)
         view.suffix_input.editingFinished.connect(self._save_suffix)
@@ -57,6 +59,7 @@ class CaptureController:
         self.directory = directory
         self.view.directory_input.setText(str(directory))
         self.view.set_destination(directory)
+        self.view.set_area_visible(self.area_visible)
         if self.overlay is None:
             screen = self.view.screen()
             available = screen.availableGeometry()
@@ -69,7 +72,14 @@ class CaptureController:
             self.overlay = SelectionOverlay(geometry)
             self.overlay.geometryChanged.connect(self._save_selection_geometry)
         self.view.pages.setCurrentIndex(MainWindow.CAPTURE_PAGE)
-        self.overlay.show()
+        self.overlay.setVisible(self.area_visible)
+
+    def _toggle_area_visibility(self) -> None:
+        if self.overlay is None:
+            return
+        self.area_visible = not self.area_visible
+        self.view.set_area_visible(self.area_visible)
+        self.overlay.setVisible(self.area_visible)
 
     def _save_selection_geometry(self, geometry: QRect) -> None:
         try:
@@ -117,7 +127,7 @@ class CaptureController:
         finally:
             self.view.show()
             if self.overlay is not None:
-                self.overlay.show()
+                self.overlay.setVisible(self.area_visible)
         if error_message is not None:
             self.view.show_error("Erro ao capturar", error_message)
         else:

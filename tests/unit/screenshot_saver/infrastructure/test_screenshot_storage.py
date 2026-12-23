@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from src.screenshot_saver import storage
+from src.screenshot_saver.infrastructure import screenshot_storage as storage
 
 
 def test_next_number_uses_largest_matching_png(tmp_path):

@@ -3,8 +3,8 @@ from pathlib import Path
 import mss
 import mss.tools
 
-from .area import Area
-from .storage import save_png
+from ..domain.area import Area
+from ..infrastructure.screenshot_storage import save_png
 
 
 def capture_to_directory(area: Area, directory: Path, suffix: str = "") -> Path:

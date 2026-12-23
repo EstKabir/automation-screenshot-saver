@@ -1,7 +1,7 @@
 from PySide6.QtCore import QPoint, QPointF, QRect, QEvent, Qt
 from PySide6.QtGui import QMouseEvent
 
-from src.screenshot_saver.overlay import SelectionOverlay
+from src.screenshot_saver.ui.widgets.selection_overlay import SelectionOverlay
 
 
 def mouse_event(kind, local, global_position, button, buttons):

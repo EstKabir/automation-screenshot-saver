@@ -1,6 +1,6 @@
 import pytest
 
-from src.screenshot_saver.area import Area
+from src.screenshot_saver.domain.area import Area
 
 
 def test_area_validates_dimensions():

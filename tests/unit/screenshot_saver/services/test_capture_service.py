@@ -2,8 +2,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.screenshot_saver import capture
-from src.screenshot_saver.area import Area
+from src.screenshot_saver.services import capture_service as capture
+from src.screenshot_saver.domain.area import Area
 
 
 class FakeScreen:

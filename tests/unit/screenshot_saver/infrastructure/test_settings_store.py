@@ -1,6 +1,6 @@
 from PySide6.QtCore import QRect, QSettings
 
-from src.screenshot_saver.settings import Settings
+from src.screenshot_saver.infrastructure.settings_store import Settings
 
 
 def test_directory_persists(tmp_path, monkeypatch):
@@ -11,7 +11,7 @@ def test_directory_persists(tmp_path, monkeypatch):
             return QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
 
     monkeypatch.setattr(
-        "src.screenshot_saver.settings.QSettings",
+        "src.screenshot_saver.infrastructure.settings_store.QSettings",
         LocalSettings,
     )
     Settings().set_directory(tmp_path)
@@ -26,7 +26,7 @@ def test_selection_geometry_persists(tmp_path, monkeypatch):
             return QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
 
     monkeypatch.setattr(
-        "src.screenshot_saver.settings.QSettings",
+        "src.screenshot_saver.infrastructure.settings_store.QSettings",
         LocalSettings,
     )
     geometry = QRect(123, 234, 456, 345)

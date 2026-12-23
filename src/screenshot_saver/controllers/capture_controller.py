@@ -1,0 +1,122 @@
+from pathlib import Path
+
+from mss.exception import ScreenShotError
+from PySide6.QtCore import QRect, QTimer
+from PySide6.QtGui import QGuiApplication
+
+from ..domain.area import Area
+from ..infrastructure.settings_store import Settings
+from ..infrastructure.screenshot_storage import validate_directory, validate_suffix
+from ..services.capture_service import capture_to_directory
+from ..ui.views.main_window import MainWindow
+from ..ui.widgets.selection_overlay import SelectionOverlay
+
+
+def _geometry_fits_any_screen(geometry: QRect) -> bool:
+    return any(
+        screen.availableGeometry().contains(geometry)
+        for screen in QGuiApplication.screens()
+    )
+
+
+class CaptureController:
+    def __init__(self, view: MainWindow, settings: Settings) -> None:
+        self.view = view
+        self.settings = settings
+        self.directory: Path | None = None
+        self.overlay: SelectionOverlay | None = None
+        view.browse_requested.connect(self._browse)
+        view.start_capture_requested.connect(self._start_capture)
+        view.capture_requested.connect(self._take_screenshot)
+        view.configure_requested.connect(self._configure)
+        view.close_requested.connect(self._close)
+
+    def _browse(self) -> None:
+        directory = self.view.choose_directory()
+        if directory:
+            self.view.directory_input.setText(directory)
+
+    def _start_capture(self) -> None:
+        text = self.view.directory_input.text().strip()
+        if not text:
+            self.view.show_warning("Pasta inválida", "Selecione uma pasta existente.")
+            return
+        directory = Path(text).expanduser().resolve()
+        try:
+            validate_directory(directory)
+            self.settings.set_directory(directory)
+        except (OSError, ValueError) as error:
+            self.view.show_warning("Pasta inválida", str(error))
+            return
+
+        self.directory = directory
+        self.view.directory_input.setText(str(directory))
+        self.view.set_destination(directory)
+        if self.overlay is None:
+            screen = self.view.screen()
+            available = screen.availableGeometry()
+            geometry = self.settings.last_selection_geometry()
+            if geometry is None or not _geometry_fits_any_screen(geometry):
+                width = min(400, available.width())
+                height = min(300, available.height())
+                geometry = QRect(0, 0, width, height)
+                geometry.moveCenter(available.center())
+            self.overlay = SelectionOverlay(geometry)
+            self.overlay.geometryChanged.connect(self._save_selection_geometry)
+        self.view.pages.setCurrentIndex(MainWindow.CAPTURE_PAGE)
+        self.overlay.show()
+
+    def _save_selection_geometry(self, geometry: QRect) -> None:
+        try:
+            self.settings.set_selection_geometry(geometry)
+        except OSError as error:
+            if self.overlay is not None:
+                self.overlay.hide()
+            self.view.show_warning(
+                "Configuração não salva",
+                f"Não foi possível salvar a posição e o tamanho da área: {error}",
+            )
+            if self.overlay is not None:
+                self.overlay.show()
+
+    def _configure(self) -> None:
+        if self.overlay is not None:
+            self.overlay.hide()
+        self.view.pages.setCurrentIndex(MainWindow.CONFIGURATION_PAGE)
+
+    def _take_screenshot(self) -> None:
+        if self.overlay is None or self.directory is None:
+            return
+        suffix = self.view.suffix_input.text()
+        try:
+            validate_suffix(suffix)
+        except ValueError as error:
+            self.view.show_warning("Sufixo inválido", str(error))
+            return
+        geometry = self.overlay.geometry()
+        area = Area(geometry.x(), geometry.y(), geometry.width(), geometry.height())
+        self.overlay.hide()
+        self.view.hide()
+        QGuiApplication.sync()
+        QTimer.singleShot(300, lambda: self._finish_capture(area, suffix))
+
+    def _finish_capture(self, area: Area, suffix: str) -> None:
+        error_message = None
+        try:
+            if self.directory is None:
+                raise ValueError("Selecione uma pasta antes de capturar.")
+            destination = capture_to_directory(area, self.directory, suffix)
+        except (OSError, ValueError, ScreenShotError) as error:
+            error_message = str(error)
+        finally:
+            self.view.show()
+            if self.overlay is not None:
+                self.overlay.show()
+        if error_message is not None:
+            self.view.show_error("Erro ao capturar", error_message)
+        else:
+            self.view.show_capture_status(destination)
+
+    def _close(self) -> None:
+        if self.overlay is not None:
+            self.overlay.close()

@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QIcon
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QStackedWidget,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -62,6 +63,53 @@ QStatusBar {
     color: #18324F;
 }
 """
+
+
+def _create_camera_icon(color: QColor) -> QIcon:
+    pixmap = QPixmap(24, 24)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(
+        QPen(
+            color,
+            2,
+            Qt.PenStyle.SolidLine,
+            Qt.PenCapStyle.RoundCap,
+            Qt.PenJoinStyle.RoundJoin,
+        )
+    )
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.drawRoundedRect(3, 7, 18, 13, 2, 2)
+    painter.drawRoundedRect(8, 5, 6, 3, 1, 1)
+    painter.drawEllipse(9, 10, 6, 6)
+    painter.end()
+    return QIcon(pixmap)
+
+
+def _create_settings_icon(color: QColor) -> QIcon:
+    pixmap = QPixmap(24, 24)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(
+        QPen(
+            color,
+            2,
+            Qt.PenStyle.SolidLine,
+            Qt.PenCapStyle.RoundCap,
+            Qt.PenJoinStyle.RoundJoin,
+        )
+    )
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.translate(12, 12)
+    for _ in range(8):
+        painter.drawRoundedRect(-2, -11, 4, 5, 1, 1)
+        painter.rotate(45)
+    painter.drawEllipse(-7, -7, 14, 14)
+    painter.drawEllipse(-2, -2, 4, 4)
+    painter.end()
+    return QIcon(pixmap)
 
 
 class MainWindow(QMainWindow):
@@ -122,7 +170,18 @@ class MainWindow(QMainWindow):
         layout.setSpacing(16)
         title = QLabel("Área de captura")
         title.setObjectName("pageTitle")
-        layout.addWidget(title)
+        header = QHBoxLayout()
+        header.addWidget(title, 1)
+        self.settings_button = QToolButton()
+        self.settings_button.setObjectName("settingsButton")
+        self.settings_button.setIcon(_create_settings_icon(QColor("#1769AA")))
+        self.settings_button.setIconSize(QSize(22, 22))
+        self.settings_button.setToolTip("Configurações")
+        self.settings_button.setAccessibleName("Configurações")
+        self.settings_button.setAutoRaise(True)
+        self.settings_button.clicked.connect(self.configure_requested.emit)
+        header.addWidget(self.settings_button)
+        layout.addLayout(header)
         label = QLabel(
             "Arraste as bordas do retângulo azul para movê-lo ou o canto inferior "
             "direito para redimensionar. O interior permite interagir com a janela atrás."
@@ -139,12 +198,11 @@ class MainWindow(QMainWindow):
         self.suffix_input = QLineEdit(initial_suffix)
         self.suffix_input.setPlaceholderText("Ex.: teste do arquivo")
         layout.addWidget(self.suffix_input)
-        capture = QPushButton("Tirar foto")
-        capture.clicked.connect(self.capture_requested.emit)
-        layout.addWidget(capture)
-        back = QPushButton("Configurações")
-        back.clicked.connect(self.configure_requested.emit)
-        layout.addWidget(back)
+        self.capture_button = QPushButton("Tirar foto")
+        self.capture_button.setIcon(_create_camera_icon(QColor("#FFFFFF")))
+        self.capture_button.setIconSize(QSize(20, 20))
+        self.capture_button.clicked.connect(self.capture_requested.emit)
+        layout.addWidget(self.capture_button)
         self.pages.addWidget(page)
 
     def choose_directory(self) -> str:

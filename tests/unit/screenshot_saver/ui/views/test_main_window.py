@@ -1,7 +1,7 @@
 import tomllib
 from pathlib import Path
 
-from PySide6.QtWidgets import QPushButton
+from PySide6.QtCore import QPoint
 
 from src.screenshot_saver.ui.views.main_window import MainWindow
 
@@ -22,12 +22,25 @@ def test_main_window_uses_project_version_icon_and_blue_yellow_style(application
     window.close()
 
 
-def test_capture_page_button_is_labeled_settings(application):
+def test_capture_page_has_camera_and_top_gear_controls(application):
     icon_path = PROJECT_ROOT / "src" / "assets" / "images" / "ico.png"
     window = MainWindow(PROJECT_VERSION, icon_path, "")
+    window.pages.setCurrentIndex(MainWindow.CAPTURE_PAGE)
+    window.show()
+    application.processEvents()
 
-    assert any(
-        button.text() == "Configurações"
-        for button in window.findChildren(QPushButton)
+    assert window.capture_button.text() == "Tirar foto"
+    assert not window.capture_button.icon().isNull()
+    assert window.settings_button.text() == ""
+    assert not window.settings_button.icon().isNull()
+    assert window.settings_button.accessibleName() == "Configurações"
+    capture_page = window.pages.widget(MainWindow.CAPTURE_PAGE)
+    assert window.settings_button.mapTo(capture_page, QPoint(0, 0)).y() < (
+        window.capture_button.mapTo(capture_page, QPoint(0, 0)).y()
     )
+
+    configure_requests = []
+    window.configure_requested.connect(lambda: configure_requests.append(True))
+    window.settings_button.click()
+    assert configure_requests == [True]
     window.close()

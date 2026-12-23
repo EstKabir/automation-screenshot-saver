@@ -1,10 +1,11 @@
 import os
 import sys
+import tomllib
 from pathlib import Path
 
 from mss.exception import ScreenShotError
 from PySide6.QtCore import QRect, QTimer, Qt
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
@@ -23,7 +24,59 @@ from .area import Area
 from .capture import capture_to_directory
 from .overlay import SelectionOverlay
 from .settings import Settings
-from .storage import validate_directory
+from .storage import validate_directory, validate_suffix
+
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+_ICON_PATH = _PROJECT_ROOT / "src" / "assets" / "images" / "ico.png"
+with (_PROJECT_ROOT / "pyproject.toml").open("rb") as _project_file:
+    _PROJECT_VERSION = tomllib.load(_project_file)["project"]["version"]
+
+_WINDOW_STYLE = """
+QMainWindow, QStackedWidget, QStackedWidget > QWidget {
+    background-color: #F2F6FC;
+}
+QLabel {
+    color: #18324F;
+    font-size: 14px;
+}
+QLabel#pageTitle {
+    color: #123A66;
+    font-size: 21px;
+    font-weight: 700;
+    padding-bottom: 8px;
+    border-bottom: 3px solid #F4C542;
+}
+QLineEdit {
+    background-color: #FFFFFF;
+    color: #18324F;
+    border: 1px solid #B8C9DC;
+    border-radius: 7px;
+    padding: 9px 11px;
+    selection-background-color: #F4C542;
+}
+QLineEdit:focus {
+    border: 2px solid #1769AA;
+}
+QPushButton {
+    background-color: #1769AA;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 7px;
+    padding: 10px 16px;
+    font-weight: 600;
+}
+QPushButton:hover {
+    background-color: #0D4F8B;
+}
+QPushButton:pressed {
+    background-color: #F4C542;
+    color: #18324F;
+}
+QStatusBar {
+    background-color: #E5EEF8;
+    color: #18324F;
+}
+"""
 
 
 class MainWindow(QMainWindow):
@@ -32,8 +85,11 @@ class MainWindow(QMainWindow):
         self.settings = settings
         self.directory: Path | None = None
         self.overlay: SelectionOverlay | None = None
-        self.setWindowTitle("Screenshot Saver")
+        self.setWindowTitle(f"Screenshot Saver v{_PROJECT_VERSION}")
+        self.setWindowIcon(QIcon(str(_ICON_PATH)))
+        self.setStyleSheet(_WINDOW_STYLE)
         self.setMinimumWidth(440)
+        self.resize(520, 380)
 
         self.pages = QStackedWidget()
         self.setCentralWidget(self.pages)
@@ -43,6 +99,11 @@ class MainWindow(QMainWindow):
     def _create_configuration_page(self) -> None:
         page = QWidget()
         layout = QVBoxLayout(page)
+        layout.setContentsMargins(28, 26, 28, 26)
+        layout.setSpacing(16)
+        title = QLabel("Configurar capturas")
+        title.setObjectName("pageTitle")
+        layout.addWidget(title)
         layout.addWidget(QLabel("Selecione a pasta onde as capturas serão salvas:"))
         row = QHBoxLayout()
         self.directory_input = QLineEdit(self.settings.last_directory())
@@ -60,6 +121,11 @@ class MainWindow(QMainWindow):
     def _create_capture_page(self) -> None:
         page = QWidget()
         layout = QVBoxLayout(page)
+        layout.setContentsMargins(28, 26, 28, 26)
+        layout.setSpacing(16)
+        title = QLabel("Área de captura")
+        title.setObjectName("pageTitle")
+        layout.addWidget(title)
         label = QLabel(
             "Arraste o retângulo azul para movê-lo. Arraste o canto inferior "
             "direito para redimensionar."
@@ -70,6 +136,10 @@ class MainWindow(QMainWindow):
         self.destination_label.setWordWrap(True)
         self.destination_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self.destination_label)
+        layout.addWidget(QLabel("Sufixo do nome do arquivo (opcional):"))
+        self.suffix_input = QLineEdit()
+        self.suffix_input.setPlaceholderText("Ex.: teste do arquivo")
+        layout.addWidget(self.suffix_input)
         capture = QPushButton("Tirar foto")
         capture.clicked.connect(self._take_screenshot)
         layout.addWidget(capture)
@@ -120,19 +190,25 @@ class MainWindow(QMainWindow):
     def _take_screenshot(self) -> None:
         if self.overlay is None or self.directory is None:
             return
+        suffix = self.suffix_input.text()
+        try:
+            validate_suffix(suffix)
+        except ValueError as error:
+            QMessageBox.warning(self, "Sufixo inválido", str(error))
+            return
         geometry = self.overlay.geometry()
         area = Area(geometry.x(), geometry.y(), geometry.width(), geometry.height())
         self.overlay.hide()
         self.hide()
         QGuiApplication.sync()
-        QTimer.singleShot(300, lambda: self._finish_capture(area))
+        QTimer.singleShot(300, lambda: self._finish_capture(area, suffix))
 
-    def _finish_capture(self, area: Area) -> None:
+    def _finish_capture(self, area: Area, suffix: str) -> None:
         error_message = None
         try:
             if self.directory is None:
                 raise ValueError("Selecione uma pasta antes de capturar.")
-            destination = capture_to_directory(area, self.directory)
+            destination = capture_to_directory(area, self.directory, suffix)
         except (OSError, ValueError, ScreenShotError) as error:
             error_message = str(error)
         finally:
@@ -152,6 +228,8 @@ class MainWindow(QMainWindow):
 
 def main() -> int:
     app = QApplication(sys.argv)
+    app.setApplicationName("Screenshot Saver")
+    app.setWindowIcon(QIcon(str(_ICON_PATH)))
     if (
         os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland"
         or app.platformName() != "xcb"

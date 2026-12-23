@@ -1,9 +1,14 @@
+import tomllib
 from pathlib import Path
 
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QMessageBox
 
 from src.screenshot_saver import app
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+with (PROJECT_ROOT / "pyproject.toml").open("rb") as project_file:
+    PROJECT_VERSION = tomllib.load(project_file)["project"]["version"]
 
 
 class FakeSettings:
@@ -15,6 +20,16 @@ class FakeSettings:
 
     def set_directory(self, directory):
         self.directory = str(directory)
+
+
+def test_main_window_uses_project_version_icon_and_blue_yellow_style(application):
+    window = app.MainWindow(FakeSettings())
+
+    assert window.windowTitle() == f"Screenshot Saver v{PROJECT_VERSION}"
+    assert not window.windowIcon().isNull()
+    assert "#1769AA" in window.styleSheet()
+    assert "#F4C542" in window.styleSheet()
+    window.close()
 
 
 def test_capture_hides_windows_and_restores_them(application, tmp_path, monkeypatch):
@@ -30,11 +45,14 @@ def test_capture_hides_windows_and_restores_them(application, tmp_path, monkeypa
     callbacks = []
     monkeypatch.setattr(QTimer, "singleShot", lambda delay, callback: callbacks.append(callback))
 
-    def capture(area, directory):
+    window.suffix_input.setText("teste do arquivo")
+
+    def capture(area, directory, suffix):
         assert not window.isVisible()
         assert not window.overlay.isVisible()
         assert directory == tmp_path
-        return directory / "000001.png"
+        assert suffix == "teste do arquivo"
+        return directory / "000001_teste do arquivo.png"
 
     monkeypatch.setattr(app, "capture_to_directory", capture)
     window._take_screenshot()
@@ -42,10 +60,34 @@ def test_capture_hides_windows_and_restores_them(application, tmp_path, monkeypa
     callbacks[0]()
     assert window.isVisible()
     assert window.overlay.isVisible()
-    assert "000001.png" in window.statusBar().currentMessage()
+    assert "000001_teste do arquivo.png" in window.statusBar().currentMessage()
+    assert window.suffix_input.text() == "teste do arquivo"
     window._configure()
     assert not window.overlay.isVisible()
     assert window.pages.currentIndex() == 0
+    window.close()
+
+
+def test_capture_uses_suffix_from_when_button_was_pressed(application, tmp_path, monkeypatch):
+    window = app.MainWindow(FakeSettings())
+    window.show()
+    window.directory_input.setText(str(tmp_path))
+    window._start_capture()
+    window.suffix_input.setText("original")
+    callbacks = []
+    suffixes = []
+    monkeypatch.setattr(QTimer, "singleShot", lambda delay, callback: callbacks.append(callback))
+
+    def capture(area, directory, suffix):
+        suffixes.append(suffix)
+        return directory / "000001_original.png"
+
+    monkeypatch.setattr(app, "capture_to_directory", capture)
+    window._take_screenshot()
+    window.suffix_input.setText("alterado")
+    callbacks[0]()
+
+    assert suffixes == ["original"]
     window.close()
 
 
@@ -64,7 +106,7 @@ def test_capture_error_is_reported_and_windows_restored(application, tmp_path, m
 
     monkeypatch.setattr(QMessageBox, "critical", show_error)
 
-    def fail(area, directory: Path):
+    def fail(area, directory: Path, suffix):
         raise PermissionError("sem permissão")
 
     monkeypatch.setattr(app, "capture_to_directory", fail)
@@ -73,6 +115,26 @@ def test_capture_error_is_reported_and_windows_restored(application, tmp_path, m
     assert window.isVisible()
     assert window.overlay.isVisible()
     assert "sem permissão" in errors[0][2]
+    window.close()
+
+
+def test_invalid_suffix_prevents_capture(application, tmp_path, monkeypatch):
+    window = app.MainWindow(FakeSettings())
+    window.show()
+    window.directory_input.setText(str(tmp_path))
+    window._start_capture()
+    window.suffix_input.setText("pasta/arquivo")
+    warnings = []
+    callbacks = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args: warnings.append(args))
+    monkeypatch.setattr(QTimer, "singleShot", lambda delay, callback: callbacks.append(callback))
+
+    window._take_screenshot()
+
+    assert warnings and "sufixo" in warnings[0][2]
+    assert not callbacks
+    assert window.isVisible()
+    assert window.overlay.isVisible()
     window.close()
 
 

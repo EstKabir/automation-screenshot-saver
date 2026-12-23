@@ -7,7 +7,7 @@ from .area import Area
 from .storage import save_png
 
 
-def capture_to_directory(area: Area, directory: Path) -> Path:
+def capture_to_directory(area: Area, directory: Path, suffix: str = "") -> Path:
     with mss.mss() as screen:
         monitor = screen.monitors[0]
         bounds = Area(monitor["left"], monitor["top"], monitor["width"], monitor["height"])
@@ -15,4 +15,4 @@ def capture_to_directory(area: Area, directory: Path) -> Path:
             raise ValueError("A área selecionada está fora da tela.")
         image = screen.grab(area.as_monitor())
         png = mss.tools.to_png(image.rgb, image.size)
-    return save_png(directory, png)
+    return save_png(directory, png, suffix)

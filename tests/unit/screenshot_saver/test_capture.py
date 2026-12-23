@@ -25,10 +25,10 @@ def test_capture_passes_coordinates_and_saves_png(tmp_path, monkeypatch):
     monkeypatch.setattr(capture.mss, "mss", lambda: screen)
     monkeypatch.setattr(capture.mss.tools, "to_png", lambda pixels, size: b"png")
 
-    destination = capture.capture_to_directory(Area(-10, 0, 10, 20), tmp_path)
+    destination = capture.capture_to_directory(Area(-10, 0, 10, 20), tmp_path, "teste do arquivo")
 
     assert screen.grabbed == {"left": -10, "top": 0, "width": 10, "height": 20}
-    assert destination.name == "000001.png"
+    assert destination.name == "000001_teste do arquivo.png"
     assert destination.read_bytes() == b"png"
 
 

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QPoint, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (
     QFileDialog,
@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMainWindow,
+    QMenu,
     QMessageBox,
     QPushButton,
     QStackedWidget,
@@ -112,6 +113,25 @@ def _create_settings_icon(color: QColor) -> QIcon:
     return QIcon(pixmap)
 
 
+def _create_menu_icon(color: QColor) -> QIcon:
+    pixmap = QPixmap(24, 24)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(
+        QPen(
+            color,
+            2,
+            Qt.PenStyle.SolidLine,
+            Qt.PenCapStyle.RoundCap,
+        )
+    )
+    for y in (6, 12, 18):
+        painter.drawLine(4, y, 20, y)
+    painter.end()
+    return QIcon(pixmap)
+
+
 def _create_eye_icon(visible: bool, color: QColor) -> QIcon:
     pixmap = QPixmap(24, 24)
     pixmap.fill(Qt.GlobalColor.transparent)
@@ -206,15 +226,20 @@ class MainWindow(QMainWindow):
         title.setObjectName("pageTitle")
         header = QHBoxLayout()
         header.addWidget(title, 1)
-        self.settings_button = QToolButton()
-        self.settings_button.setObjectName("settingsButton")
-        self.settings_button.setIcon(_create_settings_icon(QColor("#1769AA")))
-        self.settings_button.setIconSize(QSize(22, 22))
-        self.settings_button.setToolTip("Configurações")
-        self.settings_button.setAccessibleName("Configurações")
-        self.settings_button.setAutoRaise(True)
-        self.settings_button.clicked.connect(self.configure_requested.emit)
-        header.addWidget(self.settings_button)
+        self.menu_button = QToolButton()
+        self.menu_button.setObjectName("menuButton")
+        self.menu_button.setIcon(_create_menu_icon(QColor("#1769AA")))
+        self.menu_button.setIconSize(QSize(22, 22))
+        self.menu_button.setToolTip("Menu")
+        self.menu_button.setAccessibleName("Menu")
+        self.menu_button.setAutoRaise(True)
+        self.capture_menu = QMenu(self.menu_button)
+        configure_action = self.capture_menu.addAction(
+            _create_settings_icon(QColor("#1769AA")), "Configuração"
+        )
+        configure_action.triggered.connect(self.configure_requested.emit)
+        self.menu_button.clicked.connect(self._show_capture_menu)
+        header.addWidget(self.menu_button)
         layout.addLayout(header)
         label = QLabel(
             "Arraste as bordas do retângulo azul para movê-lo ou o canto inferior "
@@ -250,6 +275,13 @@ class MainWindow(QMainWindow):
         capture_row.addWidget(self.area_visibility_button)
         layout.addLayout(capture_row)
         self.pages.addWidget(page)
+
+    def _show_capture_menu(self) -> None:
+        position = QPoint(
+            self.menu_button.width() - self.capture_menu.sizeHint().width(),
+            self.menu_button.height(),
+        )
+        self.capture_menu.popup(self.menu_button.mapToGlobal(position))
 
     def set_area_visible(self, visible: bool) -> None:
         self.area_visibility_button.setIcon(

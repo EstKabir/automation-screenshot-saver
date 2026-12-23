@@ -1,7 +1,8 @@
 import tomllib
 from pathlib import Path
 
-from PySide6.QtCore import QPoint
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
 
 from src.screenshot_saver.ui.views.main_window import MainWindow
 
@@ -22,10 +23,11 @@ def test_main_window_uses_project_version_icon_and_blue_yellow_style(application
     window.close()
 
 
-def test_capture_page_has_camera_and_top_gear_controls(application):
+def test_capture_page_has_camera_and_top_menu_controls(application):
     icon_path = PROJECT_ROOT / "src" / "assets" / "images" / "ico.png"
     window = MainWindow(PROJECT_VERSION, icon_path, "")
     window.pages.setCurrentIndex(MainWindow.CAPTURE_PAGE)
+    window.move(100, 100)
     window.show()
     application.processEvents()
 
@@ -33,11 +35,11 @@ def test_capture_page_has_camera_and_top_gear_controls(application):
     assert not window.capture_button.icon().isNull()
     assert not window.area_visibility_button.icon().isNull()
     assert window.area_visibility_button.accessibleName() == "Ocultar área de captura"
-    assert window.settings_button.text() == ""
-    assert not window.settings_button.icon().isNull()
-    assert window.settings_button.accessibleName() == "Configurações"
+    assert window.menu_button.text() == ""
+    assert not window.menu_button.icon().isNull()
+    assert window.menu_button.accessibleName() == "Menu"
     capture_page = window.pages.widget(MainWindow.CAPTURE_PAGE)
-    assert window.settings_button.mapTo(capture_page, QPoint(0, 0)).y() < (
+    assert window.menu_button.mapTo(capture_page, QPoint(0, 0)).y() < (
         window.capture_button.mapTo(capture_page, QPoint(0, 0)).y()
     )
 
@@ -52,6 +54,30 @@ def test_capture_page_has_camera_and_top_gear_controls(application):
 
     configure_requests = []
     window.configure_requested.connect(lambda: configure_requests.append(True))
-    window.settings_button.click()
+    menu = window.capture_menu
+    actions = menu.actions()
+    assert len(actions) == 1
+    assert actions[0].text() == "Configuração"
+    assert not actions[0].icon().isNull()
+
+    QTest.mouseClick(window.menu_button, Qt.MouseButton.LeftButton)
+    assert menu.isVisible()
+    button_origin = window.menu_button.mapToGlobal(QPoint(0, 0))
+    window_origin = window.mapToGlobal(QPoint(0, 0))
+    assert menu.pos().x() + menu.width() == button_origin.x() + window.menu_button.width()
+    assert menu.pos().y() == button_origin.y() + window.menu_button.height()
+    assert menu.pos().x() >= window_origin.x()
+    assert menu.pos().x() + menu.width() <= window_origin.x() + window.width()
+    assert configure_requests == []
+    QTest.mouseClick(
+        menu, Qt.MouseButton.LeftButton, pos=menu.actionGeometry(actions[0]).center()
+    )
     assert configure_requests == [True]
+
+    window.menu_button.setFocus()
+    QTest.keyClick(window.menu_button, Qt.Key.Key_Space)
+    assert menu.isVisible()
+    QTest.keyClick(menu, Qt.Key.Key_Down)
+    QTest.keyClick(menu, Qt.Key.Key_Return)
+    assert configure_requests == [True, True]
     window.close()

@@ -39,7 +39,13 @@ def main() -> int:
         )
         return 1
     settings = Settings()
-    window = MainWindow(_PROJECT_VERSION, _ICON_PATH, settings.last_directory())
+    window = MainWindow(
+        _PROJECT_VERSION,
+        _ICON_PATH,
+        settings.last_directory(),
+        settings.last_suffix(),
+    )
     controller = CaptureController(window, settings)
     window.show()
+    controller.restore_last_session()
     return app.exec()

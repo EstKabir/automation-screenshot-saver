@@ -75,7 +75,11 @@ class MainWindow(QMainWindow):
     CAPTURE_PAGE = 1
 
     def __init__(
-        self, project_version: str, icon_path: Path, initial_directory: str
+        self,
+        project_version: str,
+        icon_path: Path,
+        initial_directory: str,
+        initial_suffix: str = "",
     ) -> None:
         super().__init__()
         self.setWindowTitle(f"Screenshot Saver v{project_version}")
@@ -87,7 +91,7 @@ class MainWindow(QMainWindow):
         self.pages = QStackedWidget()
         self.setCentralWidget(self.pages)
         self._create_configuration_page(initial_directory)
-        self._create_capture_page()
+        self._create_capture_page(initial_suffix)
 
     def _create_configuration_page(self, initial_directory: str) -> None:
         page = QWidget()
@@ -111,7 +115,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(start)
         self.pages.addWidget(page)
 
-    def _create_capture_page(self) -> None:
+    def _create_capture_page(self, initial_suffix: str) -> None:
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.setContentsMargins(28, 26, 28, 26)
@@ -132,13 +136,13 @@ class MainWindow(QMainWindow):
         )
         layout.addWidget(self.destination_label)
         layout.addWidget(QLabel("Sufixo do nome do arquivo (opcional):"))
-        self.suffix_input = QLineEdit()
+        self.suffix_input = QLineEdit(initial_suffix)
         self.suffix_input.setPlaceholderText("Ex.: teste do arquivo")
         layout.addWidget(self.suffix_input)
         capture = QPushButton("Tirar foto")
         capture.clicked.connect(self.capture_requested.emit)
         layout.addWidget(capture)
-        back = QPushButton("Alterar pasta")
+        back = QPushButton("Configurações")
         back.clicked.connect(self.configure_requested.emit)
         layout.addWidget(back)
         self.pages.addWidget(page)

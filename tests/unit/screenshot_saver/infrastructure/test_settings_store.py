@@ -18,6 +18,22 @@ def test_directory_persists(tmp_path, monkeypatch):
     assert Settings().last_directory() == str(tmp_path)
 
 
+def test_last_suffix_persists(tmp_path, monkeypatch):
+    class LocalSettings:
+        Status = QSettings.Status
+
+        def __new__(cls, *args):
+            return QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
+
+    monkeypatch.setattr(
+        "src.screenshot_saver.infrastructure.settings_store.QSettings",
+        LocalSettings,
+    )
+    Settings().set_last_suffix("último sufixo")
+
+    assert Settings().last_suffix() == "último sufixo"
+
+
 def test_selection_geometry_persists(tmp_path, monkeypatch):
     class LocalSettings:
         Status = QSettings.Status

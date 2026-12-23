@@ -30,6 +30,11 @@ class CaptureController:
         view.capture_requested.connect(self._take_screenshot)
         view.configure_requested.connect(self._configure)
         view.close_requested.connect(self._close)
+        view.suffix_input.editingFinished.connect(self._save_suffix)
+
+    def restore_last_session(self) -> None:
+        if self.view.directory_input.text().strip():
+            self._start_capture()
 
     def _browse(self) -> None:
         directory = self.view.choose_directory()
@@ -88,6 +93,7 @@ class CaptureController:
         if self.overlay is None or self.directory is None:
             return
         suffix = self.view.suffix_input.text()
+        self._save_suffix()
         try:
             validate_suffix(suffix)
         except ValueError as error:
@@ -118,5 +124,15 @@ class CaptureController:
             self.view.show_capture_status(destination)
 
     def _close(self) -> None:
+        self._save_suffix()
         if self.overlay is not None:
             self.overlay.close()
+
+    def _save_suffix(self) -> None:
+        try:
+            self.settings.set_last_suffix(self.view.suffix_input.text())
+        except OSError as error:
+            self.view.show_warning(
+                "Configuração não salva",
+                f"Não foi possível salvar o sufixo: {error}",
+            )

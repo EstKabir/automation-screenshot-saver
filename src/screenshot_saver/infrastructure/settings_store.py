@@ -14,6 +14,13 @@ class Settings:
         self._settings.setValue("directory", str(directory))
         self._sync()
 
+    def last_suffix(self) -> str:
+        return self._settings.value("suffix", "", type=str)
+
+    def set_last_suffix(self, suffix: str) -> None:
+        self._settings.setValue("suffix", suffix)
+        self._sync()
+
     def last_selection_geometry(self) -> QRect | None:
         geometry = self._settings.value("selection_geometry")
         if not isinstance(geometry, QRect) or geometry.width() <= 0 or geometry.height() <= 0:

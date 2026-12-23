@@ -13,15 +13,22 @@ with (PROJECT_ROOT / "pyproject.toml").open("rb") as project_file:
 
 
 class FakeSettings:
-    def __init__(self, selection_geometry=None):
-        self.directory = ""
+    def __init__(self, selection_geometry=None, directory="", suffix=""):
+        self.directory = directory
+        self.suffix = suffix
         self.selection_geometry = selection_geometry
 
     def last_directory(self):
         return self.directory
 
+    def last_suffix(self):
+        return self.suffix
+
     def set_directory(self, directory):
         self.directory = str(directory)
+
+    def set_last_suffix(self, suffix):
+        self.suffix = suffix
 
     def last_selection_geometry(self):
         return self.selection_geometry
@@ -40,9 +47,67 @@ class FakeScreen:
 
 def create_window(settings):
     icon_path = PROJECT_ROOT / "src" / "assets" / "images" / "ico.png"
-    window = MainWindow(PROJECT_VERSION, icon_path, settings.last_directory())
+    window = MainWindow(
+        PROJECT_VERSION, icon_path, settings.last_directory(), settings.last_suffix()
+    )
     controller = capture_controller.CaptureController(window, settings)
     return window, controller
+
+
+def test_saved_directory_opens_capture_page_and_restores_suffix(
+    application, tmp_path, monkeypatch
+):
+    settings = FakeSettings(directory=str(tmp_path), suffix="último")
+    window, controller = create_window(settings)
+    monkeypatch.setattr(window, "screen", lambda: FakeScreen(QRect(0, 0, 800, 600)))
+    monkeypatch.setattr(capture_controller, "_geometry_fits_any_screen", lambda geometry: False)
+    window.show()
+
+    controller.restore_last_session()
+
+    assert window.pages.currentIndex() == MainWindow.CAPTURE_PAGE
+    assert controller.overlay.isVisible()
+    assert window.suffix_input.text() == "último"
+    assert controller.directory == tmp_path
+    window.close()
+
+
+def test_missing_saved_directory_warns_and_stays_on_configuration(
+    application, tmp_path, monkeypatch
+):
+    settings = FakeSettings(directory=str(tmp_path / "removed"))
+    window, controller = create_window(settings)
+    warnings = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args: warnings.append(args))
+
+    controller.restore_last_session()
+
+    assert window.pages.currentIndex() == MainWindow.CONFIGURATION_PAGE
+    assert controller.overlay is None
+    assert window.directory_input.text() == str(tmp_path / "removed")
+    assert warnings and "Pasta inválida" in warnings[0][1]
+    window.close()
+
+
+def test_suffix_is_saved_when_editing_finishes(application):
+    settings = FakeSettings()
+    window, _ = create_window(settings)
+    window.suffix_input.setText("nome novo")
+
+    window.suffix_input.editingFinished.emit()
+
+    assert settings.suffix == "nome novo"
+    window.close()
+
+
+def test_suffix_is_saved_when_window_closes(application):
+    settings = FakeSettings()
+    window, _ = create_window(settings)
+    window.suffix_input.setText("salvar ao fechar")
+
+    window.close()
+
+    assert settings.suffix == "salvar ao fechar"
 
 
 def test_saved_selection_geometry_is_restored_and_saved_on_change(
@@ -104,6 +169,7 @@ def test_capture_hides_windows_and_restores_them(application, tmp_path, monkeypa
 
     monkeypatch.setattr(capture_controller, "capture_to_directory", capture)
     controller._take_screenshot()
+    assert settings.suffix == "teste do arquivo"
     assert not window.isVisible()
     callbacks[0]()
     assert window.isVisible()

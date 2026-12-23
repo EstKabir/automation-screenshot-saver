@@ -3,6 +3,7 @@ from pathlib import Path
 from PySide6.QtCore import QPoint, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (
+    QComboBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -59,6 +60,13 @@ QPushButton:pressed {
     background-color: #F4C542;
     color: #18324F;
 }
+QComboBox {
+    background-color: #FFFFFF;
+    color: #18324F;
+    border: 1px solid #B8C9DC;
+    border-radius: 7px;
+    padding: 9px 11px;
+}
 QStatusBar {
     background-color: #E5EEF8;
     color: #18324F;
@@ -109,6 +117,30 @@ def _create_settings_icon(color: QColor) -> QIcon:
         painter.rotate(45)
     painter.drawEllipse(-7, -7, 14, 14)
     painter.drawEllipse(-2, -2, 4, 4)
+    painter.end()
+    return QIcon(pixmap)
+
+
+def _create_export_icon(color: QColor) -> QIcon:
+    pixmap = QPixmap(24, 24)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(
+        QPen(
+            color,
+            2,
+            Qt.PenStyle.SolidLine,
+            Qt.PenCapStyle.RoundCap,
+            Qt.PenJoinStyle.RoundJoin,
+        )
+    )
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.drawRoundedRect(5, 3, 14, 18, 2, 2)
+    painter.drawLine(8, 7, 15, 7)
+    painter.drawLine(12, 10, 12, 17)
+    painter.drawLine(9, 14, 12, 17)
+    painter.drawLine(15, 14, 12, 17)
     painter.end()
     return QIcon(pixmap)
 
@@ -171,10 +203,14 @@ class MainWindow(QMainWindow):
     capture_requested = Signal()
     area_visibility_requested = Signal()
     configure_requested = Signal()
+    export_requested = Signal()
+    export_action_requested = Signal()
+    return_to_capture_requested = Signal()
     close_requested = Signal()
 
     CONFIGURATION_PAGE = 0
     CAPTURE_PAGE = 1
+    EXPORT_PAGE = 2
 
     def __init__(
         self,
@@ -194,6 +230,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(self.pages)
         self._create_configuration_page(initial_directory)
         self._create_capture_page(initial_suffix)
+        self._create_export_page()
 
     def _create_configuration_page(self, initial_directory: str) -> None:
         page = QWidget()
@@ -238,6 +275,10 @@ class MainWindow(QMainWindow):
             _create_settings_icon(QColor("#1769AA")), "Configuração"
         )
         configure_action.triggered.connect(self.configure_requested.emit)
+        export_action = self.capture_menu.addAction(
+            _create_export_icon(QColor("#1769AA")), "Exportar"
+        )
+        export_action.triggered.connect(self.export_requested.emit)
         self.menu_button.clicked.connect(self._show_capture_menu)
         header.addWidget(self.menu_button)
         layout.addLayout(header)
@@ -276,6 +317,29 @@ class MainWindow(QMainWindow):
         layout.addLayout(capture_row)
         self.pages.addWidget(page)
 
+    def _create_export_page(self) -> None:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(28, 26, 28, 26)
+        layout.setSpacing(16)
+        title = QLabel("Exportar capturas")
+        title.setObjectName("pageTitle")
+        layout.addWidget(title)
+        layout.addWidget(QLabel("Selecione o formato do arquivo:"))
+        self.export_format = QComboBox()
+        self.export_format.addItem("PDF", "pdf")
+        layout.addWidget(self.export_format)
+        self.export_button = QPushButton("Exportar")
+        self.export_button.setIcon(_create_export_icon(QColor("#FFFFFF")))
+        self.export_button.setIconSize(QSize(20, 20))
+        self.export_button.clicked.connect(self.export_action_requested.emit)
+        layout.addWidget(self.export_button)
+        back = QPushButton("Voltar")
+        back.clicked.connect(self.return_to_capture_requested.emit)
+        layout.addWidget(back)
+        layout.addStretch()
+        self.pages.addWidget(page)
+
     def _show_capture_menu(self) -> None:
         position = QPoint(
             self.menu_button.width() - self.capture_menu.sizeHint().width(),
@@ -307,6 +371,9 @@ class MainWindow(QMainWindow):
 
     def show_capture_status(self, destination: Path) -> None:
         self.statusBar().showMessage(f"Imagem salva: {destination}", 8000)
+
+    def show_export_status(self, destination: Path) -> None:
+        self.statusBar().showMessage(f"PDF exportado: {destination}", 8000)
 
     def closeEvent(self, event) -> None:
         self.close_requested.emit()

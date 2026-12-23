@@ -25,6 +25,25 @@ def test_next_number_uses_largest_matching_png(tmp_path):
     assert result.read_bytes() == b"image"
 
 
+def test_screenshot_paths_include_only_saver_pngs_in_numeric_order(tmp_path):
+    for name in (
+        "000010.png",
+        "000002_test.png",
+        "000002.png",
+        "000001.jpg",
+        "capture.png",
+        "000003.png",
+    ):
+        (tmp_path / name).write_bytes(b"image")
+
+    assert [path.name for path in storage.screenshot_paths(tmp_path)] == [
+        "000002.png",
+        "000002_test.png",
+        "000003.png",
+        "000010.png",
+    ]
+
+
 def test_suffix_preserves_text_and_shares_sequence_with_plain_names(tmp_path):
     (tmp_path / "000003.png").write_bytes(b"existing")
 

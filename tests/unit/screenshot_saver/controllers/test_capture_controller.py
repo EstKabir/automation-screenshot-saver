@@ -101,6 +101,49 @@ def test_suffix_is_saved_when_editing_finishes(application):
     window.close()
 
 
+def test_export_menu_opens_screen_and_exports_current_directory(
+    application, tmp_path, monkeypatch
+):
+    settings = FakeSettings()
+    window, controller = create_window(settings)
+    controller.directory = tmp_path
+    exported = []
+    destination = tmp_path / "screenshot-saver-export.pdf"
+    monkeypatch.setattr(
+        capture_controller,
+        "export_screenshots_to_pdf",
+        lambda directory: exported.append(directory) or destination,
+    )
+
+    window.export_requested.emit()
+
+    assert window.pages.currentIndex() == MainWindow.EXPORT_PAGE
+    window.export_button.click()
+    assert exported == [tmp_path]
+    assert str(destination) in window.statusBar().currentMessage()
+
+    window.return_to_capture_requested.emit()
+    assert window.pages.currentIndex() == MainWindow.CAPTURE_PAGE
+    window.close()
+
+
+def test_export_failures_are_shown_to_user(application, tmp_path, monkeypatch):
+    window, controller = create_window(FakeSettings())
+    controller.directory = tmp_path
+    errors = []
+
+    def fail_export(directory):
+        raise ValueError("falha na exportação")
+
+    monkeypatch.setattr(capture_controller, "export_screenshots_to_pdf", fail_export)
+    monkeypatch.setattr(window, "show_error", lambda *args: errors.append(args))
+
+    controller._export()
+
+    assert errors == [("Erro ao exportar", "falha na exportação")]
+    window.close()
+
+
 def test_suffix_is_saved_when_window_closes(application):
     settings = FakeSettings()
     window, _ = create_window(settings)

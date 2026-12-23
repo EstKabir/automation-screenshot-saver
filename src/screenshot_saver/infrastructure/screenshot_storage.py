@@ -15,6 +15,16 @@ def validate_suffix(suffix: str) -> None:
         raise ValueError("O sufixo não pode conter '/' ou o caractere nulo.")
 
 
+def screenshot_paths(directory: Path) -> list[Path]:
+    validate_directory(directory)
+    screenshots = []
+    for entry in directory.iterdir():
+        match = _SCREENSHOT_NAME.fullmatch(entry.name)
+        if entry.is_file() and match:
+            screenshots.append((int(match.group(1)), entry.name, entry))
+    return [entry for _, _, entry in sorted(screenshots)]
+
+
 def next_number(directory: Path) -> int:
     validate_directory(directory)
     numbers = (

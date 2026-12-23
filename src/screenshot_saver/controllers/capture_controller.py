@@ -8,6 +8,7 @@ from ..domain.area import Area
 from ..infrastructure.settings_store import Settings
 from ..infrastructure.screenshot_storage import validate_directory, validate_suffix
 from ..services.capture_service import capture_to_directory
+from ..services.pdf_export_service import export_screenshots_to_pdf
 from ..ui.views.main_window import MainWindow
 from ..ui.widgets.selection_overlay import SelectionOverlay
 
@@ -31,6 +32,9 @@ class CaptureController:
         view.capture_requested.connect(self._take_screenshot)
         view.area_visibility_requested.connect(self._toggle_area_visibility)
         view.configure_requested.connect(self._configure)
+        view.export_requested.connect(self._open_export)
+        view.export_action_requested.connect(self._export)
+        view.return_to_capture_requested.connect(self._return_to_capture)
         view.close_requested.connect(self._close)
         view.suffix_input.editingFinished.connect(self._save_suffix)
 
@@ -98,6 +102,29 @@ class CaptureController:
         if self.overlay is not None:
             self.overlay.hide()
         self.view.pages.setCurrentIndex(MainWindow.CONFIGURATION_PAGE)
+
+    def _open_export(self) -> None:
+        if self.overlay is not None:
+            self.overlay.hide()
+        self.view.pages.setCurrentIndex(MainWindow.EXPORT_PAGE)
+
+    def _return_to_capture(self) -> None:
+        self.view.pages.setCurrentIndex(MainWindow.CAPTURE_PAGE)
+        if self.overlay is not None:
+            self.overlay.setVisible(self.area_visible)
+
+    def _export(self) -> None:
+        if self.directory is None:
+            self.view.show_error(
+                "Erro ao exportar", "Selecione uma pasta antes de exportar."
+            )
+            return
+        try:
+            destination = export_screenshots_to_pdf(self.directory)
+        except (OSError, ValueError, RuntimeError) as error:
+            self.view.show_error("Erro ao exportar", str(error))
+        else:
+            self.view.show_export_status(destination)
 
     def _take_screenshot(self) -> None:
         if self.overlay is None or self.directory is None:

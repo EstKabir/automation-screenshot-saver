@@ -54,11 +54,15 @@ def test_capture_page_has_camera_and_top_menu_controls(application):
 
     configure_requests = []
     window.configure_requested.connect(lambda: configure_requests.append(True))
+    export_requests = []
+    window.export_requested.connect(lambda: export_requests.append(True))
     menu = window.capture_menu
     actions = menu.actions()
-    assert len(actions) == 1
+    assert len(actions) == 2
     assert actions[0].text() == "Configuração"
     assert not actions[0].icon().isNull()
+    assert actions[1].text() == "Exportar"
+    assert not actions[1].icon().isNull()
 
     QTest.mouseClick(window.menu_button, Qt.MouseButton.LeftButton)
     assert menu.isVisible()
@@ -77,7 +81,15 @@ def test_capture_page_has_camera_and_top_menu_controls(application):
     window.menu_button.setFocus()
     QTest.keyClick(window.menu_button, Qt.Key.Key_Space)
     assert menu.isVisible()
-    QTest.keyClick(menu, Qt.Key.Key_Down)
+    menu.setActiveAction(actions[0])
     QTest.keyClick(menu, Qt.Key.Key_Return)
     assert configure_requests == [True, True]
+
+    actions[1].trigger()
+    assert export_requests == [True]
+    window.pages.setCurrentIndex(MainWindow.EXPORT_PAGE)
+    assert window.export_format.count() == 1
+    assert window.export_format.currentData() == "pdf"
+    assert window.export_button.text() == "Exportar"
+    assert not window.export_button.icon().isNull()
     window.close()

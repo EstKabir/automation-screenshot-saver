@@ -20,9 +20,13 @@ uv sync
 uv run python main.py
 ```
 
+Como atalho, use `make run` para executar o aplicativo com `uv`.
+
 ## Build e instalação local
 
-Em uma máquina Linux compatível com a máquina de destino, gere o executável:
+Em uma máquina Linux compatível com a máquina de destino, use `make install` para sincronizar as dependências, gerar o executável e instalá-lo localmente.
+
+Para executar essas etapas manualmente, gere o executável:
 
 ```bash
 uv sync
@@ -53,6 +57,8 @@ Sem sufixo, as imagens são salvas como `000001.png`, `000002.png` e assim por d
 O próximo número é calculado a partir do maior nome PNG numérico com pelo menos seis dígitos existente na pasta, com ou sem sufixo. Outros nomes são ignorados; a numeração pode ultrapassar seis dígitos. Arquivos existentes nunca são sobrescritos. Erros de captura ou de acesso à pasta são exibidos na tela.
 
 ## Testes
+
+Use `make test` para executar os testes. O comando equivalente é:
 
 ```bash
 uv run pytest -q

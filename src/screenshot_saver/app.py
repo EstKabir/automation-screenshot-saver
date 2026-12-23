@@ -26,6 +26,14 @@ from .overlay import SelectionOverlay
 from .settings import Settings
 from .storage import validate_directory, validate_suffix
 
+
+def _geometry_fits_any_screen(geometry: QRect) -> bool:
+    return any(
+        screen.availableGeometry().contains(geometry)
+        for screen in QGuiApplication.screens()
+    )
+
+
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 _ICON_PATH = _PROJECT_ROOT / "src" / "assets" / "images" / "ico.png"
 with (_PROJECT_ROOT / "pyproject.toml").open("rb") as _project_file:
@@ -174,13 +182,30 @@ class MainWindow(QMainWindow):
         if self.overlay is None:
             screen = self.screen()
             available = screen.availableGeometry()
-            width = min(400, available.width())
-            height = min(300, available.height())
-            geometry = QRect(0, 0, width, height)
-            geometry.moveCenter(available.center())
+            geometry = self.settings.last_selection_geometry()
+            if geometry is None or not _geometry_fits_any_screen(geometry):
+                width = min(400, available.width())
+                height = min(300, available.height())
+                geometry = QRect(0, 0, width, height)
+                geometry.moveCenter(available.center())
             self.overlay = SelectionOverlay(geometry)
+            self.overlay.geometryChanged.connect(self._save_selection_geometry)
         self.pages.setCurrentIndex(1)
         self.overlay.show()
+
+    def _save_selection_geometry(self, geometry: QRect) -> None:
+        try:
+            self.settings.set_selection_geometry(geometry)
+        except OSError as error:
+            if self.overlay is not None:
+                self.overlay.hide()
+            QMessageBox.warning(
+                self,
+                "Configuração não salva",
+                f"Não foi possível salvar a posição e o tamanho da área: {error}",
+            )
+            if self.overlay is not None:
+                self.overlay.show()
 
     def _configure(self) -> None:
         if self.overlay is not None:

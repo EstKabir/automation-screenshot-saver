@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import QRect, QSettings
 
 
 class Settings:
@@ -12,6 +12,21 @@ class Settings:
 
     def set_directory(self, directory: Path) -> None:
         self._settings.setValue("directory", str(directory))
+        self._sync()
+
+    def last_selection_geometry(self) -> QRect | None:
+        geometry = self._settings.value("selection_geometry")
+        if not isinstance(geometry, QRect) or geometry.width() <= 0 or geometry.height() <= 0:
+            return None
+        return QRect(geometry)
+
+    def set_selection_geometry(self, geometry: QRect) -> None:
+        if geometry.width() <= 0 or geometry.height() <= 0:
+            raise ValueError("A área de seleção deve ter largura e altura positivas.")
+        self._settings.setValue("selection_geometry", geometry)
+        self._sync()
+
+    def _sync(self) -> None:
         self._settings.sync()
         if self._settings.status() != QSettings.Status.NoError:
-            raise OSError("Não foi possível salvar a configuração da pasta.")
+            raise OSError("Não foi possível salvar as configurações.")

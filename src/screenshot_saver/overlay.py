@@ -1,9 +1,11 @@
-from PySide6.QtCore import QPoint, QRect, Qt
+from PySide6.QtCore import QPoint, QRect, Qt, Signal
 from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
 
 class SelectionOverlay(QWidget):
+    geometryChanged = Signal(QRect)
+
     MIN_SIZE = 40
     HANDLE_SIZE = 12
 
@@ -66,5 +68,10 @@ class SelectionOverlay(QWidget):
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
+            geometry_changed = (
+                self._start_position is not None and self.geometry() != self._start_geometry
+            )
             self._start_position = None
+            if geometry_changed:
+                self.geometryChanged.emit(self.geometry())
             event.accept()

@@ -1,5 +1,5 @@
 # Screenshot Saver
 
-Aplicativo desktop para capturar uma área da tela e salvar imagens PNG numeradas.
+A desktop application for capturing a screen area and saving numbered PNG images.
 
-Consulte [docs/uso.md](docs/uso.md) para requisitos, execução, build do executável e instalação local.
+See [docs/usage.md](docs/usage.md) for requirements, execution, executable build, and local installation instructions.

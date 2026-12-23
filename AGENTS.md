@@ -1,8 +1,9 @@
-# Orientações para agentes
+# Agent Guidelines
 
-- Mantenha a aplicação em `src/screenshot_saver` e os testes unitários correspondentes em `tests/unit/screenshot_saver`.
-- Preserve a separação entre interface, seleção de área, captura, configuração e persistência de arquivos.
-- Não sobrescreva capturas existentes; mantenha a numeração PNG e exiba falhas ao usuário.
-- O suporte inicial é Linux/X11, não Wayland. Evite pressupor que coordenadas Qt e físicas sejam equivalentes em telas com escala diferente de 100%.
-- Execute `uv sync` após mudanças de dependências e `uv run pytest -q` para os testes. A execução é feita com `uv run python main.py`.
-- Atualize `docs/uso.md` quando o comportamento, os requisitos ou o modo de uso mudarem.
+- Keep all documentation in English, including README files, guides, comments intended for maintainers, and updates to this file.
+- Keep the application in `src/screenshot_saver` and the corresponding unit tests in `tests/unit/screenshot_saver`.
+- Preserve the separation between UI, area selection, capture, configuration, and file persistence.
+- Never overwrite existing captures; preserve PNG numbering and display failures to the user.
+- Initial support is Linux/X11, not Wayland. Do not assume that Qt coordinates and physical coordinates are equivalent on screens with scaling other than 100%.
+- Run `uv sync` after dependency changes and `uv run pytest -q` for tests. Run the application with `uv run python main.py`.
+- Update `docs/usage.md` when behavior, requirements, or usage instructions change.

@@ -56,7 +56,7 @@ Without a suffix, images are saved as `000001.png`, `000002.png`, and so on. Wit
 
 The next number is calculated from the highest numeric PNG name with at least six digits in the folder, with or without a suffix. Other names are ignored; numbering can exceed six digits. Existing files are never overwritten. Capture or folder-access errors are displayed on screen.
 
-On the **Export** screen, the initially available format is PDF. Click **Export** to save `screenshot-saver-export.pdf` in the selected folder. The PDF includes only PNG captures numbered by Screenshot Saver, in numeric order, with one capture per A4 page and the aspect ratio preserved. An export replaces an earlier PDF with the same name without changing the original images. If there are no captures to export or a read or write failure occurs, the application reports the error.
+On the **Export** screen, choose **PDF** or **ZIP** and click **Export**. PDF saves `screenshot-saver-export.pdf` in the selected folder and includes only PNG captures numbered by Screenshot Saver, in numeric order, with one capture per A4 page and the aspect ratio preserved. ZIP saves `screenshot-saver-export.zip` in the selected folder and includes all other files and nested folders in that folder, not just screenshots. Each format replaces an earlier export of the same name without changing the source files; the ZIP archive does not include itself. If the PDF has no captures to export or a read or write failure occurs, the application reports the error.
 
 ## Tests
 

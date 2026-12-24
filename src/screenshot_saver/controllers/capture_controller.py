@@ -9,6 +9,7 @@ from ..infrastructure.settings_store import Settings
 from ..infrastructure.screenshot_storage import validate_directory, validate_suffix
 from ..services.capture_service import capture_to_directory
 from ..services.pdf_export_service import export_screenshots_to_pdf
+from ..services.zip_export_service import export_directory_to_zip
 from ..ui.views.main_window import MainWindow
 from ..ui.widgets.selection_overlay import SelectionOverlay
 
@@ -120,7 +121,13 @@ class CaptureController:
             )
             return
         try:
-            destination = export_screenshots_to_pdf(self.directory)
+            export_format = self.view.export_format.currentData()
+            if export_format == "pdf":
+                destination = export_screenshots_to_pdf(self.directory)
+            elif export_format == "zip":
+                destination = export_directory_to_zip(self.directory)
+            else:
+                raise ValueError(f"Formato de exportação inválido: {export_format}")
         except (OSError, ValueError, RuntimeError) as error:
             self.view.show_error("Erro ao exportar", str(error))
         else:

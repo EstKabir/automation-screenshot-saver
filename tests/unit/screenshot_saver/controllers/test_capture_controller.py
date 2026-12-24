@@ -118,12 +118,35 @@ def test_export_menu_opens_screen_and_exports_current_directory(
     window.export_requested.emit()
 
     assert window.pages.currentIndex() == MainWindow.EXPORT_PAGE
+    assert window.export_format.currentData() == "pdf"
     window.export_button.click()
     assert exported == [tmp_path]
     assert str(destination) in window.statusBar().currentMessage()
 
     window.return_to_capture_requested.emit()
     assert window.pages.currentIndex() == MainWindow.CAPTURE_PAGE
+    window.close()
+
+
+def test_zip_export_uses_selected_format_and_reports_destination(
+    application, tmp_path, monkeypatch
+):
+    settings = FakeSettings()
+    window, controller = create_window(settings)
+    controller.directory = tmp_path
+    exported = []
+    destination = tmp_path / "screenshot-saver-export.zip"
+    monkeypatch.setattr(
+        capture_controller,
+        "export_directory_to_zip",
+        lambda directory: exported.append(directory) or destination,
+    )
+    window.export_format.setCurrentIndex(1)
+
+    controller._export()
+
+    assert exported == [tmp_path]
+    assert str(destination) in window.statusBar().currentMessage()
     window.close()
 
 

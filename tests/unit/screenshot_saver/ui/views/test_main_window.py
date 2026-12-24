@@ -88,8 +88,10 @@ def test_capture_page_has_camera_and_top_menu_controls(application):
     actions[1].trigger()
     assert export_requests == [True]
     window.pages.setCurrentIndex(MainWindow.EXPORT_PAGE)
-    assert window.export_format.count() == 1
+    assert window.export_format.count() == 2
     assert window.export_format.currentData() == "pdf"
+    assert window.export_format.itemText(1) == "ZIP"
+    assert window.export_format.itemData(1) == "zip"
     assert window.export_button.text() == "Exportar"
     assert not window.export_button.icon().isNull()
     window.close()

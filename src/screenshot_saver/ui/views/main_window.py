@@ -328,6 +328,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(QLabel("Selecione o formato do arquivo:"))
         self.export_format = QComboBox()
         self.export_format.addItem("PDF", "pdf")
+        self.export_format.addItem("ZIP", "zip")
         layout.addWidget(self.export_format)
         self.export_button = QPushButton("Exportar")
         self.export_button.setIcon(_create_export_icon(QColor("#FFFFFF")))
@@ -373,7 +374,7 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(f"Imagem salva: {destination}", 8000)
 
     def show_export_status(self, destination: Path) -> None:
-        self.statusBar().showMessage(f"PDF exportado: {destination}", 8000)
+        self.statusBar().showMessage(f"Arquivo exportado: {destination}", 8000)
 
     def closeEvent(self, event) -> None:
         self.close_requested.emit()

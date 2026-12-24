@@ -303,6 +303,16 @@ class MainWindow(QMainWindow):
         self.area_visibility_button.setToolTip(f"{action} área de captura")
         self.area_visibility_button.setAccessibleName(f"{action} área de captura")
 
+    def set_capture_in_progress(self, in_progress: bool) -> None:
+        self.capture_button.setText("Capturando..." if in_progress else "Tirar foto")
+        for control in (
+            self.capture_button,
+            self.area_visibility_button,
+            self.menu_button,
+            self.suffix_input,
+        ):
+            control.setEnabled(not in_progress)
+
     def choose_directory(self) -> str:
         return QFileDialog.getExistingDirectory(
             self, "Selecionar pasta", self.directory_input.text()

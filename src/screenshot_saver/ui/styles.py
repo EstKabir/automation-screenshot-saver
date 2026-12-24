@@ -2,6 +2,9 @@ _WINDOW_STYLE = """
 QMainWindow, QStackedWidget, QStackedWidget > QWidget {
     background-color: #F2F6FC;
 }
+QMessageBox {
+    background-color: #F2F6FC;
+}
 QLabel {
     color: #18324F;
     font-size: 14px;
@@ -38,6 +41,10 @@ QPushButton:hover {
 QPushButton:pressed {
     background-color: #F4C542;
     color: #18324F;
+}
+QPushButton:disabled {
+    background-color: #7A97B3;
+    color: #FFFFFF;
 }
 QComboBox {
     background-color: #FFFFFF;

@@ -28,6 +28,7 @@ class CaptureController:
         self.directory: Path | None = None
         self.overlay: SelectionOverlay | None = None
         self.area_visible = True
+        self._capture_token: object | None = None
         view.browse_requested.connect(self._browse)
         view.start_capture_requested.connect(self._start_capture)
         view.capture_requested.connect(self._take_screenshot)
@@ -134,7 +135,7 @@ class CaptureController:
             self.view.show_export_status(destination)
 
     def _take_screenshot(self) -> None:
-        if self.overlay is None or self.directory is None:
+        if self.overlay is None or self.directory is None or self._capture_token is not None:
             return
         suffix = self.view.suffix_input.text()
         self._save_suffix()
@@ -144,30 +145,53 @@ class CaptureController:
             self.view.show_warning("Sufixo inválido", str(error))
             return
         geometry = self.overlay.geometry()
+        if self.view.frameGeometry().intersects(geometry):
+            self._warn_capture_overlap()
+            return
         area = Area(geometry.x(), geometry.y(), geometry.width(), geometry.height())
+        token = object()
+        self._capture_token = token
+        self.view.set_capture_in_progress(True)
         self.overlay.hide()
-        self.view.hide()
         QGuiApplication.sync()
-        QTimer.singleShot(300, lambda: self._finish_capture(area, suffix))
+        QTimer.singleShot(300, lambda: self._finish_capture(area, suffix, token))
 
-    def _finish_capture(self, area: Area, suffix: str) -> None:
+    def _warn_capture_overlap(self) -> None:
+        self.view.show_warning(
+            "Janela sobre a área",
+            "Mova a janela do aplicativo para fora da área de captura e tente novamente.",
+        )
+
+    def _finish_capture(self, area: Area, suffix: str, token: object) -> None:
+        if token is not self._capture_token:
+            return
         error_message = None
+        overlap = False
         try:
-            if self.directory is None:
+            geometry = QRect(area.left, area.top, area.width, area.height)
+            if self.view.frameGeometry().intersects(geometry):
+                overlap = True
+            elif self.directory is None:
                 raise ValueError("Selecione uma pasta antes de capturar.")
-            destination = capture_to_directory(area, self.directory, suffix)
+            else:
+                destination = capture_to_directory(area, self.directory, suffix)
         except (OSError, ValueError, ScreenShotError) as error:
             error_message = str(error)
         finally:
-            self.view.show()
+            self._capture_token = None
+            self.view.set_capture_in_progress(False)
             if self.overlay is not None:
                 self.overlay.setVisible(self.area_visible)
-        if error_message is not None:
+        if overlap:
+            self._warn_capture_overlap()
+        elif error_message is not None:
             self.view.show_error("Erro ao capturar", error_message)
         else:
             self.view.show_capture_status(destination)
 
     def _close(self) -> None:
+        self._capture_token = None
+        self.view.set_capture_in_progress(False)
         self._save_suffix()
         if self.overlay is not None:
             self.overlay.close()

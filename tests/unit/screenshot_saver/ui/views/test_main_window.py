@@ -1,8 +1,11 @@
 import tomllib
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, Qt
+import pytest
+from PySide6.QtCore import QPoint, Qt, QTimer
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QLabel
 
 from src.screenshot_saver.ui.views.main_window import MainWindow
 
@@ -21,6 +24,51 @@ def test_main_window_uses_project_version_icon_and_blue_yellow_style(application
     assert "#1769AA" in window.styleSheet()
     assert "#F4C542" in window.styleSheet()
     window.close()
+
+
+@pytest.mark.parametrize("show_dialog", ["show_warning", "show_error"])
+def test_message_dialog_text_is_readable_with_dark_system_palette(
+    application, show_dialog
+):
+    original_palette = application.palette()
+    dark_palette = QPalette(original_palette)
+    dark_palette.setColor(QPalette.ColorRole.Window, QColor("#101010"))
+    dark_palette.setColor(QPalette.ColorRole.WindowText, QColor("#101010"))
+    application.setPalette(dark_palette)
+    window = MainWindow(PROJECT_VERSION, PROJECT_ROOT / "src/assets/images/ico.png", "")
+    colors = []
+
+    def inspect_dialog():
+        dialog = application.activeModalWidget()
+        label = dialog.findChild(QLabel, "qt_msgbox_label")
+        colors.extend(
+            (
+                dialog.palette().color(QPalette.ColorRole.Window),
+                label.palette().color(QPalette.ColorRole.WindowText),
+            )
+        )
+        dialog.accept()
+
+    try:
+        QTimer.singleShot(0, inspect_dialog)
+        getattr(window, show_dialog)("Erro", "Mensagem de erro")
+    finally:
+        window.close()
+        application.setPalette(original_palette)
+
+    def luminance(color):
+        components = [color.redF(), color.greenF(), color.blueF()]
+        linear = [
+            c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+            for c in components
+        ]
+        return sum(
+            weight * component
+            for weight, component in zip((0.2126, 0.7152, 0.0722), linear)
+        )
+
+    background, text = sorted(map(luminance, colors))
+    assert (text + 0.05) / (background + 0.05) >= 4.5
 
 
 def test_capture_page_has_camera_and_top_menu_controls(application):

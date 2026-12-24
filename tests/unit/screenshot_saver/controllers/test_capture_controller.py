@@ -51,6 +51,7 @@ def create_window(settings):
     window = MainWindow(
         PROJECT_VERSION, icon_path, settings.last_directory(), settings.last_suffix()
     )
+    window.move(1500, 0)
     controller = capture_controller.CaptureController(window, settings)
     return window, controller
 
@@ -212,7 +213,7 @@ def test_invalid_saved_selection_geometry_uses_centered_default(
     window.close()
 
 
-def test_capture_hides_windows_and_restores_them(application, tmp_path, monkeypatch):
+def test_capture_keeps_window_visible_and_restores_controls(application, tmp_path, monkeypatch):
     settings = FakeSettings()
     window, controller = create_window(settings)
     window.show()
@@ -226,9 +227,11 @@ def test_capture_hides_windows_and_restores_them(application, tmp_path, monkeypa
     monkeypatch.setattr(QTimer, "singleShot", lambda delay, callback: callbacks.append(callback))
 
     window.suffix_input.setText("teste do arquivo")
+    original_position = window.pos()
 
     def capture(area, directory, suffix):
-        assert not window.isVisible()
+        assert window.isVisible()
+        assert not window.capture_button.isEnabled()
         assert not controller.overlay.isVisible()
         assert directory == tmp_path
         assert suffix == "teste do arquivo"
@@ -237,9 +240,22 @@ def test_capture_hides_windows_and_restores_them(application, tmp_path, monkeypa
     monkeypatch.setattr(capture_controller, "capture_to_directory", capture)
     controller._take_screenshot()
     assert settings.suffix == "teste do arquivo"
-    assert not window.isVisible()
+    assert window.isVisible()
+    assert window.capture_button.text() == "Capturando..."
+    assert not window.capture_button.isEnabled()
+    assert not window.menu_button.isEnabled()
+    assert not window.area_visibility_button.isEnabled()
+    assert not window.suffix_input.isEnabled()
+    controller._take_screenshot()
+    assert len(callbacks) == 1
     callbacks[0]()
     assert window.isVisible()
+    assert window.pos() == original_position
+    assert window.capture_button.text() == "Tirar foto"
+    assert window.capture_button.isEnabled()
+    assert window.menu_button.isEnabled()
+    assert window.area_visibility_button.isEnabled()
+    assert window.suffix_input.isEnabled()
     assert controller.overlay.isVisible()
     assert "000001_teste do arquivo.png" in window.statusBar().currentMessage()
     assert window.suffix_input.text() == "teste do arquivo"
@@ -339,6 +355,8 @@ def test_capture_error_is_reported_and_windows_restored(application, tmp_path, m
     def show_error(*args):
         assert window.isVisible()
         assert controller.overlay.isVisible()
+        assert window.capture_button.isEnabled()
+        assert window.capture_button.text() == "Tirar foto"
         errors.append(args)
 
     monkeypatch.setattr(QMessageBox, "critical", show_error)
@@ -373,6 +391,77 @@ def test_invalid_suffix_prevents_capture(application, tmp_path, monkeypatch):
     assert window.isVisible()
     assert controller.overlay.isVisible()
     window.close()
+
+
+def test_capture_rejects_overlap_with_window_frame(application, tmp_path, monkeypatch):
+    window, controller = create_window(FakeSettings())
+    window.show()
+    window.directory_input.setText(str(tmp_path))
+    controller._start_capture()
+    controller.overlay.setGeometry(QRect(100, 100, 200, 200))
+    monkeypatch.setattr(window, "frameGeometry", lambda: QRect(290, 100, 100, 100))
+    monkeypatch.setattr(window, "geometry", lambda: QRect(300, 100, 90, 100))
+    warnings = []
+    callbacks = []
+    monkeypatch.setattr(window, "show_warning", lambda *args: warnings.append(args))
+    monkeypatch.setattr(QTimer, "singleShot", lambda delay, callback: callbacks.append(callback))
+
+    controller._take_screenshot()
+
+    assert not window.geometry().intersects(controller.overlay.geometry())
+    assert warnings and "Mova" in warnings[0][1]
+    assert not callbacks
+    assert window.isVisible()
+    assert window.capture_button.isEnabled()
+    assert controller.overlay.isVisible()
+    window.close()
+
+
+def test_capture_rechecks_overlap_after_delay(application, tmp_path, monkeypatch):
+    window, controller = create_window(FakeSettings())
+    window.show()
+    window.directory_input.setText(str(tmp_path))
+    controller._start_capture()
+    controller.overlay.setGeometry(QRect(100, 100, 200, 200))
+    frame = QRect(500, 100, 100, 100)
+    monkeypatch.setattr(window, "frameGeometry", lambda: frame)
+    warnings, callbacks, captures = [], [], []
+    monkeypatch.setattr(window, "show_warning", lambda *args: warnings.append(args))
+    monkeypatch.setattr(QTimer, "singleShot", lambda delay, callback: callbacks.append(callback))
+    monkeypatch.setattr(
+        capture_controller, "capture_to_directory", lambda *args: captures.append(args)
+    )
+
+    controller._take_screenshot()
+    frame.moveTo(290, 100)
+    callbacks[0]()
+
+    assert warnings and "Mova" in warnings[0][1]
+    assert not captures
+    assert window.capture_button.isEnabled()
+    assert window.capture_button.text() == "Tirar foto"
+    assert controller.overlay.isVisible()
+    window.close()
+
+
+def test_closing_during_capture_cancels_pending_callback(application, tmp_path, monkeypatch):
+    window, controller = create_window(FakeSettings())
+    window.show()
+    window.directory_input.setText(str(tmp_path))
+    controller._start_capture()
+    callbacks, captures = [], []
+    monkeypatch.setattr(QTimer, "singleShot", lambda delay, callback: callbacks.append(callback))
+    monkeypatch.setattr(
+        capture_controller, "capture_to_directory", lambda *args: captures.append(args)
+    )
+
+    controller._take_screenshot()
+    window.close()
+    callbacks[0]()
+
+    assert not captures
+    assert not window.isVisible()
+    assert not controller.overlay.isVisible()
 
 
 def test_invalid_directory_stays_on_configuration(application, tmp_path, monkeypatch):

@@ -2,7 +2,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QPoint, Qt, QTimer
+from PySide6.QtCore import QPoint, QRect, Qt, QTimer
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLabel
@@ -23,6 +23,32 @@ def test_main_window_uses_project_version_icon_and_blue_yellow_style(application
     assert not window.windowIcon().isNull()
     assert "#1769AA" in window.styleSheet()
     assert "#F4C542" in window.styleSheet()
+    window.close()
+
+
+def test_destination_label_is_close_to_input_and_information_page_displays_details(
+    application,
+):
+    window = MainWindow(PROJECT_VERSION, PROJECT_ROOT / "src/assets/images/ico.png", "")
+    window.show()
+    application.processEvents()
+
+    configuration_page = window.pages.widget(MainWindow.CONFIGURATION_PAGE)
+    label_bottom = window.destination_label.mapTo(
+        configuration_page, QPoint(0, window.destination_label.height())
+    ).y()
+    input_top = window.directory_input.mapTo(configuration_page, QPoint(0, 0)).y()
+    assert 0 <= input_top - label_bottom <= 6
+
+    geometry = QRect(120, 80, 420, 260)
+    directory = PROJECT_ROOT / "captures"
+    window.set_information_details(directory, 7, geometry, "review")
+
+    assert window.info_directory_value.text() == str(directory)
+    assert window.info_capture_count_value.text() == "7"
+    assert window.info_area_value.text() == "X: 120, Y: 80, largura: 420, altura: 260"
+    assert window.info_suffix_value.text() == "review"
+    assert window.info_version_value.text() == PROJECT_VERSION
     window.close()
 
 
@@ -104,13 +130,19 @@ def test_capture_page_has_camera_and_top_menu_controls(application):
     window.configure_requested.connect(lambda: configure_requests.append(True))
     export_requests = []
     window.export_requested.connect(lambda: export_requests.append(True))
+    information_requests = []
+    window.information_requested.connect(
+        lambda: information_requests.append(True)
+    )
     menu = window.capture_menu
     actions = menu.actions()
-    assert len(actions) == 2
+    assert len(actions) == 3
     assert actions[0].text() == "Configuração"
     assert not actions[0].icon().isNull()
     assert actions[1].text() == "Exportar"
     assert not actions[1].icon().isNull()
+    assert actions[2].text() == "Informações"
+    assert not actions[2].icon().isNull()
 
     QTest.mouseClick(window.menu_button, Qt.MouseButton.LeftButton)
     assert menu.isVisible()
@@ -135,6 +167,8 @@ def test_capture_page_has_camera_and_top_menu_controls(application):
 
     actions[1].trigger()
     assert export_requests == [True]
+    actions[2].trigger()
+    assert information_requests == [True]
     window.pages.setCurrentIndex(MainWindow.EXPORT_PAGE)
     assert window.export_format.count() == 2
     assert window.export_format.currentData() == "pdf"

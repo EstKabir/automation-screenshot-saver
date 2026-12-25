@@ -1,10 +1,11 @@
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, QSize, Qt, Signal
+from PySide6.QtCore import QPoint, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QKeySequence, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
+    QFormLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -95,6 +96,28 @@ def _create_export_icon(color: QColor) -> QIcon:
     return QIcon(pixmap)
 
 
+def _create_information_icon(color: QColor) -> QIcon:
+    pixmap = QPixmap(24, 24)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(
+        QPen(
+            color,
+            2,
+            Qt.PenStyle.SolidLine,
+            Qt.PenCapStyle.RoundCap,
+            Qt.PenJoinStyle.RoundJoin,
+        )
+    )
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.drawEllipse(3, 3, 18, 18)
+    painter.drawLine(12, 11, 12, 17)
+    painter.drawPoint(12, 7)
+    painter.end()
+    return QIcon(pixmap)
+
+
 def _create_menu_icon(color: QColor) -> QIcon:
     pixmap = QPixmap(24, 24)
     pixmap.fill(Qt.GlobalColor.transparent)
@@ -154,6 +177,7 @@ class MainWindow(QMainWindow):
     area_visibility_requested = Signal()
     configure_requested = Signal()
     export_requested = Signal()
+    information_requested = Signal()
     export_action_requested = Signal()
     return_to_capture_requested = Signal()
     close_requested = Signal()
@@ -161,6 +185,7 @@ class MainWindow(QMainWindow):
     CONFIGURATION_PAGE = 0
     CAPTURE_PAGE = 1
     EXPORT_PAGE = 2
+    INFORMATION_PAGE = 3
 
     def __init__(
         self,
@@ -175,12 +200,14 @@ class MainWindow(QMainWindow):
         self.setStyleSheet(_WINDOW_STYLE)
         self.setMinimumWidth(440)
         self.resize(520, 380)
+        self.project_version = project_version
 
         self.pages = QStackedWidget()
         self.setCentralWidget(self.pages)
         self._create_configuration_page(initial_directory)
         self._create_capture_page(initial_suffix)
         self._create_export_page()
+        self._create_information_page()
 
     def _create_configuration_page(self, initial_directory: str) -> None:
         page = QWidget()
@@ -190,7 +217,13 @@ class MainWindow(QMainWindow):
         title = QLabel("Configurar capturas")
         title.setObjectName("pageTitle")
         layout.addWidget(title)
-        layout.addWidget(QLabel("Selecione a pasta onde as capturas serão salvas:"))
+        destination_layout = QVBoxLayout()
+        destination_layout.setContentsMargins(0, 0, 0, 0)
+        destination_layout.setSpacing(4)
+        self.destination_label = QLabel(
+            "Selecione a pasta onde as capturas serão salvas:"
+        )
+        destination_layout.addWidget(self.destination_label)
         row = QHBoxLayout()
         self.directory_input = QLineEdit(initial_directory)
         self.directory_input.setPlaceholderText("Pasta de destino")
@@ -198,7 +231,8 @@ class MainWindow(QMainWindow):
         browse.clicked.connect(self.browse_requested.emit)
         row.addWidget(self.directory_input)
         row.addWidget(browse)
-        layout.addLayout(row)
+        destination_layout.addLayout(row)
+        layout.addLayout(destination_layout)
         start = QPushButton("Continuar")
         start.clicked.connect(self.start_capture_requested.emit)
         layout.addWidget(start)
@@ -229,6 +263,10 @@ class MainWindow(QMainWindow):
             _create_export_icon(QColor("#1769AA")), "Exportar"
         )
         export_action.triggered.connect(self.export_requested.emit)
+        information_action = self.capture_menu.addAction(
+            _create_information_icon(QColor("#1769AA")), "Informações"
+        )
+        information_action.triggered.connect(self.information_requested.emit)
         self.menu_button.clicked.connect(self._show_capture_menu)
         header.addWidget(self.menu_button)
         layout.addLayout(header)
@@ -281,6 +319,47 @@ class MainWindow(QMainWindow):
         layout.addStretch()
         self.pages.addWidget(page)
 
+    def _create_information_page(self) -> None:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(28, 26, 28, 26)
+        layout.setSpacing(16)
+        title = QLabel("Informações")
+        title.setObjectName("pageTitle")
+        layout.addWidget(title)
+        details = QFormLayout()
+        details.setVerticalSpacing(12)
+        self.info_directory_value = QLabel("—")
+        self.info_directory_value.setObjectName("infoDirectoryValue")
+        self.info_directory_value.setWordWrap(True)
+        self.info_capture_count_value = QLabel("0")
+        self.info_capture_count_value.setObjectName("infoCaptureCountValue")
+        self.info_area_value = QLabel("Não definida")
+        self.info_area_value.setObjectName("infoAreaValue")
+        self.info_suffix_value = QLabel("Nenhum")
+        self.info_suffix_value.setObjectName("infoSuffixValue")
+        self.info_version_value = QLabel(self.project_version)
+        self.info_version_value.setObjectName("infoVersionValue")
+        for value in (
+            self.info_directory_value,
+            self.info_capture_count_value,
+            self.info_area_value,
+            self.info_suffix_value,
+            self.info_version_value,
+        ):
+            value.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        details.addRow("Pasta para salvar:", self.info_directory_value)
+        details.addRow("Capturas salvas:", self.info_capture_count_value)
+        details.addRow("Área de captura:", self.info_area_value)
+        details.addRow("Sufixo atual:", self.info_suffix_value)
+        details.addRow("Versão:", self.info_version_value)
+        layout.addLayout(details)
+        layout.addStretch()
+        back = QPushButton("Voltar")
+        back.clicked.connect(self.return_to_capture_requested.emit)
+        layout.addWidget(back)
+        self.pages.addWidget(page)
+
     def _show_capture_menu(self) -> None:
         position = QPoint(
             self.menu_button.width() - self.capture_menu.sizeHint().width(),
@@ -295,6 +374,25 @@ class MainWindow(QMainWindow):
         action = "Ocultar" if visible else "Mostrar"
         self.area_visibility_button.setToolTip(f"{action} área de captura")
         self.area_visibility_button.setAccessibleName(f"{action} área de captura")
+
+    def set_information_details(
+        self,
+        directory: Path,
+        capture_count: int,
+        selection_geometry: QRect | None,
+        suffix: str,
+    ) -> None:
+        self.info_directory_value.setText(str(directory))
+        self.info_capture_count_value.setText(str(capture_count))
+        if selection_geometry is None:
+            self.info_area_value.setText("Não definida")
+        else:
+            self.info_area_value.setText(
+                f"X: {selection_geometry.x()}, Y: {selection_geometry.y()}, "
+                f"largura: {selection_geometry.width()}, "
+                f"altura: {selection_geometry.height()}"
+            )
+        self.info_suffix_value.setText(suffix or "Nenhum")
 
     def set_capture_in_progress(self, in_progress: bool) -> None:
         self.capture_button.setText("Capturando..." if in_progress else "Tirar foto")

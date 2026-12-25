@@ -151,6 +151,56 @@ def test_zip_export_uses_selected_format_and_reports_destination(
     window.close()
 
 
+def test_information_page_shows_folder_capture_count_saved_area_and_suffix(
+    application, tmp_path
+):
+    (tmp_path / "000001.png").touch()
+    (tmp_path / "000004_review.png").touch()
+    (tmp_path / "notes.png").touch()
+    geometry = QRect(120, 80, 420, 260)
+    settings = FakeSettings(
+        selection_geometry=geometry,
+        directory=str(tmp_path),
+        suffix="review",
+    )
+    window, controller = create_window(settings)
+    controller.directory = tmp_path
+
+    window.information_requested.emit()
+
+    assert window.pages.currentIndex() == MainWindow.INFORMATION_PAGE
+    assert window.info_directory_value.text() == str(tmp_path)
+    assert window.info_capture_count_value.text() == "2"
+    assert window.info_area_value.text() == "X: 120, Y: 80, largura: 420, altura: 260"
+    assert window.info_suffix_value.text() == "review"
+    assert window.info_version_value.text() == PROJECT_VERSION
+
+    window.return_to_capture_requested.emit()
+    assert window.pages.currentIndex() == MainWindow.CAPTURE_PAGE
+    window.close()
+
+
+def test_information_page_reports_folder_read_error(
+    application, tmp_path, monkeypatch
+):
+    settings = FakeSettings()
+    window, controller = create_window(settings)
+    controller.directory = tmp_path
+    errors = []
+
+    def fail_listing(directory):
+        raise PermissionError("sem permissão")
+
+    monkeypatch.setattr(capture_controller, "screenshot_paths", fail_listing)
+    monkeypatch.setattr(window, "show_error", lambda *args: errors.append(args))
+
+    window.information_requested.emit()
+
+    assert errors == [("Erro ao carregar informações", "sem permissão")]
+    assert window.pages.currentIndex() == MainWindow.CONFIGURATION_PAGE
+    window.close()
+
+
 def test_export_failures_are_shown_to_user(application, tmp_path, monkeypatch):
     window, controller = create_window(FakeSettings())
     controller.directory = tmp_path

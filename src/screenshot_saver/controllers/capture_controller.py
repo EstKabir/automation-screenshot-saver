@@ -6,7 +6,11 @@ from PySide6.QtGui import QGuiApplication
 
 from ..domain.area import Area
 from ..infrastructure.settings_store import Settings
-from ..infrastructure.screenshot_storage import validate_directory, validate_suffix
+from ..infrastructure.screenshot_storage import (
+    screenshot_paths,
+    validate_directory,
+    validate_suffix,
+)
 from ..services.capture_service import capture_to_directory
 from ..services.pdf_export_service import export_screenshots_to_pdf
 from ..services.zip_export_service import export_directory_to_zip
@@ -35,6 +39,7 @@ class CaptureController:
         view.area_visibility_requested.connect(self._toggle_area_visibility)
         view.configure_requested.connect(self._configure)
         view.export_requested.connect(self._open_export)
+        view.information_requested.connect(self._show_information)
         view.export_action_requested.connect(self._export)
         view.return_to_capture_requested.connect(self._return_to_capture)
         view.close_requested.connect(self._close)
@@ -108,6 +113,29 @@ class CaptureController:
         if self.overlay is not None:
             self.overlay.hide()
         self.view.pages.setCurrentIndex(MainWindow.EXPORT_PAGE)
+
+    def _show_information(self) -> None:
+        if self.directory is None:
+            self.view.show_error(
+                "Erro ao carregar informações",
+                "Selecione uma pasta antes de consultar as informações.",
+            )
+            return
+        try:
+            captures = screenshot_paths(self.directory)
+            geometry = self.settings.last_selection_geometry()
+        except (OSError, ValueError) as error:
+            self.view.show_error("Erro ao carregar informações", str(error))
+            return
+        self.view.set_information_details(
+            self.directory,
+            len(captures),
+            geometry,
+            self.settings.last_suffix(),
+        )
+        if self.overlay is not None:
+            self.overlay.hide()
+        self.view.pages.setCurrentIndex(MainWindow.INFORMATION_PAGE)
 
     def _return_to_capture(self) -> None:
         self.view.pages.setCurrentIndex(MainWindow.CAPTURE_PAGE)

@@ -64,7 +64,6 @@ class CaptureController:
 
         self.directory = directory
         self.view.directory_input.setText(str(directory))
-        self.view.set_destination(directory)
         self.view.set_area_visible(self.area_visible)
         if self.overlay is None:
             screen = self.view.screen()

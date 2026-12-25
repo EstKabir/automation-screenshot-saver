@@ -143,3 +143,51 @@ def test_capture_page_has_camera_and_top_menu_controls(application):
     assert window.export_button.text() == "Exportar"
     assert not window.export_button.icon().isNull()
     window.close()
+
+
+def test_capture_shortcut_and_tooltip_follow_button_state_and_page(application):
+    icon_path = PROJECT_ROOT / "src" / "assets" / "images" / "ico.png"
+    window = MainWindow(PROJECT_VERSION, icon_path, "")
+    window.pages.setCurrentIndex(MainWindow.CAPTURE_PAGE)
+    window.show()
+    window.activateWindow()
+    window.suffix_input.setFocus()
+    application.processEvents()
+
+    requests = []
+    window.capture_requested.connect(lambda: requests.append(True))
+    assert window.capture_button.toolTip() == "Tirar foto (Ctrl+Shift+S)"
+    labels = [
+        label.text()
+        for label in window.pages.widget(MainWindow.CAPTURE_PAGE).findChildren(QLabel)
+    ]
+    assert not any(text.startswith(("Pasta:", "Arraste as bordas")) for text in labels)
+
+    def press_shortcut():
+        QTest.keyClick(
+            window.focusWidget() or window,
+            Qt.Key.Key_S,
+            Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier,
+        )
+        QTest.qWait(150)
+
+    press_shortcut()
+    assert requests == [True]
+
+    window.set_capture_in_progress(True)
+    press_shortcut()
+    assert requests == [True]
+
+    window.set_capture_in_progress(False)
+    for page in (MainWindow.CONFIGURATION_PAGE, MainWindow.EXPORT_PAGE):
+        window.pages.setCurrentIndex(page)
+        application.processEvents()
+        press_shortcut()
+        assert requests == [True]
+
+    window.pages.setCurrentIndex(MainWindow.CAPTURE_PAGE)
+    window.suffix_input.setFocus()
+    application.processEvents()
+    press_shortcut()
+    assert requests == [True, True]
+    window.close()

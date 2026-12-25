@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from PySide6.QtCore import QPoint, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtGui import QColor, QIcon, QKeySequence, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -19,6 +19,9 @@ from PySide6.QtWidgets import (
 )
 
 from ..styles import _WINDOW_STYLE
+
+
+_CAPTURE_SHORTCUT = "Ctrl+Shift+S"
 
 
 def _create_camera_icon(color: QColor) -> QIcon:
@@ -229,18 +232,6 @@ class MainWindow(QMainWindow):
         self.menu_button.clicked.connect(self._show_capture_menu)
         header.addWidget(self.menu_button)
         layout.addLayout(header)
-        label = QLabel(
-            "Arraste as bordas do retângulo azul para movê-lo ou o canto inferior "
-            "direito para redimensionar. O interior permite interagir com a janela atrás."
-        )
-        label.setWordWrap(True)
-        layout.addWidget(label)
-        self.destination_label = QLabel()
-        self.destination_label.setWordWrap(True)
-        self.destination_label.setTextInteractionFlags(
-            Qt.TextInteractionFlag.TextSelectableByMouse
-        )
-        layout.addWidget(self.destination_label)
         layout.addWidget(QLabel("Sufixo do nome do arquivo (opcional):"))
         self.suffix_input = QLineEdit(initial_suffix)
         self.suffix_input.setPlaceholderText("Ex.: teste do arquivo")
@@ -248,6 +239,8 @@ class MainWindow(QMainWindow):
         self.capture_button = QPushButton("Tirar foto")
         self.capture_button.setIcon(_create_camera_icon(QColor("#FFFFFF")))
         self.capture_button.setIconSize(QSize(20, 20))
+        self.capture_button.setShortcut(QKeySequence(_CAPTURE_SHORTCUT))
+        self.capture_button.setToolTip(f"Tirar foto ({_CAPTURE_SHORTCUT})")
         self.capture_button.clicked.connect(self.capture_requested.emit)
         capture_row = QHBoxLayout()
         capture_row.setSpacing(8)
@@ -305,6 +298,7 @@ class MainWindow(QMainWindow):
 
     def set_capture_in_progress(self, in_progress: bool) -> None:
         self.capture_button.setText("Capturando..." if in_progress else "Tirar foto")
+        self.capture_button.setShortcut(QKeySequence(_CAPTURE_SHORTCUT))
         for control in (
             self.capture_button,
             self.area_visibility_button,
@@ -317,9 +311,6 @@ class MainWindow(QMainWindow):
         return QFileDialog.getExistingDirectory(
             self, "Selecionar pasta", self.directory_input.text()
         )
-
-    def set_destination(self, directory: Path) -> None:
-        self.destination_label.setText(f"Pasta: {directory}")
 
     def show_warning(self, title: str, message: str) -> None:
         QMessageBox.warning(self, title, message)

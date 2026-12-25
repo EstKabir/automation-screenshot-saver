@@ -20,6 +20,7 @@ app_dir="$data_home/screenshot-saver"
 desktop_dir="$data_home/applications"
 installed_binary="$app_dir/screenshot-saver"
 installed_icon="$app_dir/ico.png"
+installed_desktop="$desktop_dir/screenshot-saver.desktop"
 mkdir -p -- "$app_dir" "$desktop_dir"
 install -m 755 -- "$binary" "$installed_binary"
 install -m 644 -- "$icon" "$installed_icon"
@@ -44,5 +45,8 @@ printf '%s\n' \
     'Terminal=false' \
     'Categories=Graphics;' > "$desktop_file"
 chmod 644 "$desktop_file"
-mv -f -- "$desktop_file" "$desktop_dir/screenshot-saver.desktop"
-printf 'Screenshot Saver instalado em %s\n' "$installed_binary"
+mv -f -- "$desktop_file" "$installed_desktop"
+printf '\nScreenshot Saver instalado com sucesso.\n'
+printf 'Executável: %s\n' "$installed_binary"
+printf 'Atalho no menu: %s\n' "$installed_desktop"
+printf 'Ícone: %s\n' "$installed_icon"

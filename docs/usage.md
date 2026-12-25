@@ -41,7 +41,7 @@ To install the executable, icon, and application-menu entry for the current user
 bash scripts/install-local.sh
 ```
 
-The installer uses `XDG_DATA_HOME`, or `~/.local/share` when it is unset. Files are placed in `screenshot-saver/`, and the launcher is placed at `applications/screenshot-saver.desktop` inside that directory. Installation can be repeated after generating a new build. Afterwards, the application can be opened from the menu or by the installed executable without access to the project. Menu updates depend on the desktop environment.
+The installer uses `XDG_DATA_HOME`, or `~/.local/share` when it is unset. Files are placed in `screenshot-saver/`, and the launcher is placed at `applications/screenshot-saver.desktop` inside that directory. Installation can be repeated after generating a new build. The final output lists the executable, menu launcher, and icon on separate lines. Afterwards, the application can be opened from the menu or by the installed executable without access to the project. Menu updates depend on the desktop environment.
 
 ## Usage
 

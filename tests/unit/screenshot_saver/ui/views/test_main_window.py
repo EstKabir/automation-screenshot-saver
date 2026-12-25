@@ -109,6 +109,12 @@ def test_capture_page_has_camera_and_top_menu_controls(application):
     assert not window.capture_button.icon().isNull()
     assert not window.area_visibility_button.icon().isNull()
     assert window.area_visibility_button.accessibleName() == "Ocultar área de captura"
+    suffix_page = window.pages.widget(MainWindow.CAPTURE_PAGE)
+    suffix_label_bottom = window.suffix_label.mapTo(
+        suffix_page, QPoint(0, window.suffix_label.height())
+    ).y()
+    suffix_input_top = window.suffix_input.mapTo(suffix_page, QPoint(0, 0)).y()
+    assert 0 <= suffix_input_top - suffix_label_bottom <= 6
     assert window.menu_button.text() == ""
     assert not window.menu_button.icon().isNull()
     assert window.menu_button.accessibleName() == "Menu"
